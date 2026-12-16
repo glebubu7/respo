@@ -157,10 +157,10 @@ export async function fetchEpg(url, onChunk) {
         }
         if (onChunk) {
           await onChunk(msg.chunk);
-          await lunaCall('ackEpg', { transferId: msg.transferId, seq: msg.seq }, 15000);
         } else {
           parts.push(msg.chunk);
         }
+        await lunaCall('ackEpg', { transferId: msg.transferId, seq: msg.seq }, 15000);
       }
       return !!msg.done;
     }, 60000);
