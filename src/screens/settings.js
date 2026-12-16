@@ -115,13 +115,18 @@ export class SettingsScreen extends Screen {
     }));
     items.push(this.row('epgStatus', 'TV guide sources', 'View status', async () => {
       const statuses = await getEpgStatus();
-      const lines = statuses.length ? statuses.map((item) => `${item.name}: ${item.hasData ? `${item.channels} channels, ${item.programmes} programmes` : 'not downloaded'}`).join('\\n') : 'No EPG sources configured.';
-      await openModal(h('div', { class: 'dialog-panel' }, [
+      const lines = statuses.length
+        ? statuses.map((item) => `${item.name}: ${item.hasData ? `${item.channels} channels, ${item.programmes} programmes` : 'not downloaded'}`).join('\n')
+        : 'No EPG sources configured.';
+      let close = null;
+      const panel = h('div', { class: 'dialog-panel' }, [
         h('h2', {}, 'TV guide sources'),
         h('p', { class: 'settings-note' }, lines),
-        h('div', { class: 'dialog-actions' }, [h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Close')]),
-      ]));
-      function close() { const active = document.querySelector('.modal .button.focusable'); if (active) active.click(); }
+        h('div', { class: 'dialog-actions' }, [
+          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Close'),
+        ]),
+      ]);
+      close = openModal(panel);
     }));
 
     section('Hide channels');
