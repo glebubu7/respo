@@ -189,35 +189,35 @@ export async function refreshEpgSource(sourceOrId) {
   });
 
   try {
-  await fetchEpg(source.url, (chunk) => parser.feed(chunk));
-  const counts = parser.finish();
-  if (!counts.channels) throw new Error('The EPG file contains no valid channels.');
+    await fetchEpg(source.url, (chunk) => parser.feed(chunk));
+    const counts = parser.finish();
+    if (!counts.channels) throw new Error('The EPG file contains no valid channels.');
 
-  for (let i = 0; i < channels.length; i += BATCH_SIZE) {
-    if (!await putBatch('epgChannels', channels.slice(i, i + BATCH_SIZE))) {
-      throw new Error('Could not save EPG channel data.');
+    for (let i = 0; i < channels.length; i += BATCH_SIZE) {
+      if (!await putBatch('epgChannels', channels.slice(i, i + BATCH_SIZE))) {
+        throw new Error('Could not save EPG channel data.');
+      }
     }
-  }
-  for (let i = 0; i < programmes.length; i += BATCH_SIZE) {
-    if (!await putBatch('epg', programmes.slice(i, i + BATCH_SIZE))) {
-      throw new Error('Could not save EPG programme data.');
+    for (let i = 0; i < programmes.length; i += BATCH_SIZE) {
+      if (!await putBatch('epg', programmes.slice(i, i + BATCH_SIZE))) {
+        throw new Error('Could not save EPG programme data.');
+      }
     }
-  }
 
-  await activateGeneration(source.id, generation, counts);
-  if (previous && previous.generation !== generation) {
-    // Cleanup is deliberately after activation. Cleanup failure must not
-    // make a successfully imported guide appear to have failed.
-    removeGeneration(source.id, previous.generation).catch(() => {});
-  }
+    await activateGeneration(source.id, generation, counts);
+    if (previous && previous.generation !== generation) {
+      // Cleanup is deliberately after activation. Cleanup failure must not
+      // make a successfully imported guide appear to have failed.
+      removeGeneration(source.id, previous.generation).catch(() => {});
+    }
 
-  return {
-    sourceId: source.id,
-    generation,
-    channels: counts.channels,
-    programmes: counts.programmes,
-    updatedAt: Date.now(),
-  };
+    return {
+      sourceId: source.id,
+      generation,
+      channels: counts.channels,
+      programmes: counts.programmes,
+      updatedAt: Date.now(),
+    };
   } catch (error) {
     // Remove an incomplete, never-activated generation. The previous active
     // generation pointer is untouched, so existing guide data remains usable.
