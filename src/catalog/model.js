@@ -155,6 +155,7 @@ export function buildChannels(entries, opts) {
       }
       ch = {
         k: key,
+        t: base || '',
         n: info.name,
         l: a['tvg-logo'] || a.logo || '',
         c: splitList(a['group-title']),

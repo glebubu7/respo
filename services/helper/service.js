@@ -59,6 +59,26 @@ service.register('fetchText', function (message) {
   });
 });
 
+service.register('fetchEpg', function (message) {
+  var p = message.payload || {};
+  if (!p.url) {
+    message.respond({ returnValue: false, errorCode: 'params', errorText: 'An EPG address is required.' });
+    return;
+  }
+  var seq = 0;
+  net.fetchEpg(p.url, { maxBytes: p.maxBytes }, function (chunk) {
+    seq += 1;
+    message.respond({ returnValue: true, chunk: chunk, seq: seq });
+  }, function (err) {
+    if (err) {
+      fail(message, err);
+      return;
+    }
+    seq += 1;
+    message.respond({ returnValue: true, done: true, seq: seq });
+  });
+});
+
 service.register('probe', function (message) {
   var p = message.payload || {};
   if (!p.url) {

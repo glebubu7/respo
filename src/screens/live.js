@@ -28,7 +28,7 @@ const liveFilter = {
 /** Most categories shown as chips; the rest are in the Filters panel. */
 const MAX_CHIPS = 14;
 
-const TITLES = { live: 'Live TV', favourites: 'Favourites', recent: 'Recent' };
+const TITLES = { live: 'Телеканалы', favourites: 'Избранное', recent: 'Недавно просмотренные' };
 
 /** Formats a count ("1,234 channels"). */
 function countText(n) {

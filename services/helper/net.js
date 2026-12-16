@@ -165,6 +165,113 @@ function fetchText(url, opts, onChunk, cb) {
   });
 }
 
+
+/**
+ * Downloads XMLTV, including a gzip-compressed XMLTV file.
+ * Gzip is detected by its magic bytes, not by the URL extension.
+ * The response is decompressed as a stream and sent in bounded text chunks.
+ */
+function fetchEpg(url, opts, onChunk, cb) {
+  var maxBytes = opts.maxBytes || 80 * 1024 * 1024;
+  var chunkChars = opts.chunkChars || 128 * 1024;
+  var headers = {
+    'User-Agent': opts.userAgent || 'ProsperLGTV (webOS)',
+    'Accept': '*/*',
+    'Accept-Encoding': 'gzip, deflate',
+  };
+
+  open(url, headers, 30000, function (err, res) {
+    if (err) {
+      cb(err);
+      return;
+    }
+    if (res.status < 200 || res.status >= 300) {
+      res.stream.resume();
+      cb(netError('http', 'HTTP ' + res.status, res.status));
+      return;
+    }
+
+    var PassThrough = require('stream').PassThrough;
+    var StringDecoder = require('string_decoder').StringDecoder;
+    var source = res.stream;
+    var decided = false;
+    var finished = false;
+    var outputBytes = 0;
+    var buffer = '';
+    var decoder = new StringDecoder('utf8');
+
+    function finish(error) {
+      if (finished) return;
+      finished = true;
+      if (error) res.abort();
+      cb(error || null);
+    }
+
+    function emitChunk(chunk) {
+      if (!chunk || finished) return;
+      try {
+        onChunk(chunk);
+      } catch (e) {
+        finish(e);
+      }
+    }
+
+    function consume(stream) {
+      stream.on('data', function (data) {
+        if (finished) return;
+        outputBytes += data.length;
+        if (outputBytes > maxBytes) {
+          finish(netError('too-big', 'The EPG file is too large.'));
+          return;
+        }
+        buffer += decoder.write(data);
+        while (buffer.length >= chunkChars && !finished) {
+          emitChunk(buffer.slice(0, chunkChars));
+          buffer = buffer.slice(chunkChars);
+        }
+      });
+      stream.on('end', function () {
+        if (finished) return;
+        buffer += decoder.end();
+        if (buffer) emitChunk(buffer);
+        if (finished) return;
+        if (outputBytes === 0) {
+          finish(netError('http', 'The server sent an empty file.'));
+        } else {
+          finish(null);
+        }
+      });
+      stream.on('error', function (e) {
+        finish(netError('network', e.code || e.message));
+      });
+    }
+
+    source.once('data', function (first) {
+      if (finished || decided) return;
+      decided = true;
+      source.pause();
+
+      var pass = new PassThrough();
+      var isGzip = first.length >= 2 && first[0] === 0x1f && first[1] === 0x8b;
+      var output = isGzip ? pass.pipe(zlib.createGunzip()) : pass;
+
+      consume(output);
+      pass.write(first);
+      source.pipe(pass);
+    });
+
+    source.on('end', function () {
+      if (!decided && !finished) {
+        finish(netError('http', 'The server sent an empty file.'));
+      }
+    });
+
+    source.on('error', function (e) {
+      finish(netError('network', e.code || e.message));
+    });
+  });
+}
+
 /**
  * Looks at what a stream address returns, to explain a playback failure.
  * Reads at most 64 KB.
@@ -215,5 +322,6 @@ function probe(url, opts, cb) {
 
 module.exports = {
   fetchText: fetchText,
+  fetchEpg: fetchEpg,
   probe: probe,
 };

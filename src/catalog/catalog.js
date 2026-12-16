@@ -19,6 +19,7 @@ import {
   buildChannels, facets, languageCompanionUrl, languageMap, prepare,
 } from './model.js';
 import { activeSource, getSource } from './sources.js';
+import { syncDiscoveredEpg } from './epgSources.js';
 import { REFRESH_POLICIES, getSettings } from '../settings.js';
 
 /** Most channels kept from one playlist; more would strain the TV's RAM. */
@@ -240,6 +241,10 @@ async function doRefresh(sourceId) {
       truncated,
     };
     writeMeta(all);
+
+    // Update only URLs discovered in this successfully loaded playlist.
+    // Manually added EPG sources and other playlists remain untouched.
+    syncDiscoveredEpg(sourceId, parsed.epgUrls || (parsed.epgUrl ? [parsed.epgUrl] : []));
 
     if (isActive()) {
       install(source, channels);

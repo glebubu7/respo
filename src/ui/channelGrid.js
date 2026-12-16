@@ -176,6 +176,7 @@ export class ChannelGrid {
       img,
     ]);
     const badges = [];
+    if (ch.available === false) badges.push(h('span', { class: 'badge warn' }, 'Недоступен'));
     const q = qualityLabel(ch.q);
     if (q) badges.push(h('span', { class: 'badge' }, q));
     if (ch.g) badges.push(h('span', { class: 'badge warn' }, 'Geo'));
@@ -186,7 +187,7 @@ export class ChannelGrid {
     badges.length = Math.min(badges.length, 3);
     const fav = this.opts.isFavourite && this.opts.isFavourite(ch);
     const tile = h('div', {
-      class: 'tile focusable' + (fav ? ' fav' : ''),
+      class: 'tile focusable' + (fav ? ' fav' : '') + (ch.available === false ? ' unavailable' : ''),
       dataset: { i: String(i) },
       style: {
         width: `${m.tileW}px`,
@@ -194,7 +195,7 @@ export class ChannelGrid {
         left: `${(i % COLUMNS) * (m.tileW + m.gap)}px`,
         top: `${Math.floor(i / COLUMNS) * m.rowH}px`,
       },
-      onSelect: () => this.opts.onPlay(this.items, i),
+      onSelect: () => { if (ch.available !== false) this.opts.onPlay(this.items, i); },
       onFocus: () => {
         this.index = i;
         this.scrollToIndex(i, true);
@@ -348,7 +349,7 @@ export class ChannelGrid {
     clearTimeout(this.pressTimer);
     const i = this.pressIndex;
     this.pressIndex = -1;
-    this.opts.onPlay(this.items, i);
+    if (this.items[i] && this.items[i].available !== false) this.opts.onPlay(this.items, i);
     return true;
   }
 

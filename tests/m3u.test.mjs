@@ -89,6 +89,7 @@ test('builds channels: merges feeds, drops unplayable and DRM', () => {
   assert.equal(skipped, 2); // rtmp + drm
   assert.equal(channels.length, 4);
   const cnn = channels[0];
+  assert.equal(cnn.t, 'CNN.us', 'stores the shared XMLTV channel id');
   assert.equal(cnn.n, 'CNN');
   assert.equal(cnn.s.length, 2);
   assert.deepEqual(cnn.c, ['News', 'General']);

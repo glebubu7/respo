@@ -150,10 +150,34 @@ export class PlayerScreen extends Screen {
     this.hideError();
     this.attempts = [];
     this.tried = new Set();
-    let first = 0;
-    if (this.forcedStream !== null && ch.s[this.forcedStream]) first = this.forcedStream;
-    else if (workingStream.has(ch.k) && ch.s[workingStream.get(ch.k)]) first = workingStream.get(ch.k);
+
+    if (ch.available === false || !Array.isArray(ch.s) || !ch.s.length) {
+      this.forcedStream = null;
+      this.gen += 1;
+      this.stopVideo();
+      this.showTuning(false);
+      this.showError();
+      return;
+    }
+
+    let first = -1;
+    if (this.forcedStream !== null && ch.s[this.forcedStream] && ch.s[this.forcedStream].u) {
+      first = this.forcedStream;
+    } else if (workingStream.has(ch.k) && ch.s[workingStream.get(ch.k)] && ch.s[workingStream.get(ch.k)].u) {
+      first = workingStream.get(ch.k);
+    } else {
+      first = ch.s.findIndex((stream) => stream && stream.u);
+    }
+
     this.forcedStream = null;
+    if (first < 0) {
+      this.gen += 1;
+      this.stopVideo();
+      this.showTuning(false);
+      this.showError();
+      return;
+    }
+
     this.showBanner();
     this.tuneStream(first);
   }
@@ -161,7 +185,14 @@ export class PlayerScreen extends Screen {
   /** Opens one stream of the current channel. */
   tuneStream(i) {
     const ch = this.channel();
-    const stream = ch.s[i];
+    const stream = ch && Array.isArray(ch.s) ? ch.s[i] : null;
+    if (!ch || ch.available === false || !Number.isInteger(i) || !stream || !stream.u) {
+      if (ch && this.tried) {
+        this.tried.add(i);
+        this.fail('unsupported', 0);
+      }
+      return;
+    }
     this.gen += 1;
     this.streamIndex = i;
     this.tried.add(i);
@@ -248,15 +279,16 @@ export class PlayerScreen extends Screen {
     this.clearTimer('tune');
     this.clearTimer('stall');
     this.attempts.push({ stream: this.streamIndex, reason, code });
+    const streams = Array.isArray(ch.s) ? ch.s : [];
     let next = -1;
-    for (let i = 0; i < ch.s.length; i += 1) {
+    for (let i = 0; i < streams.length; i += 1) {
       if (!this.tried.has(i)) {
         next = i;
         break;
       }
     }
     if (next >= 0) {
-      toast(`Stream ${this.streamIndex + 1} didn’t play. Trying stream ${next + 1} of ${ch.s.length}…`);
+      toast(`Stream ${this.streamIndex + 1} didn’t play. Trying stream ${next + 1} of ${streams.length}…`);
       this.tuneStream(next);
       return;
     }
@@ -275,7 +307,24 @@ export class PlayerScreen extends Screen {
   /** Moves to the next (+1) or previous (-1) channel of the list. */
   zap(delta) {
     if (this.list.length < 2) return;
-    this.index = (this.index + delta + this.list.length) % this.list.length;
+
+    const start = this.index;
+    let next = -1;
+    for (let step = 1; step < this.list.length; step += 1) {
+      const candidate = (start + delta * step % this.list.length + this.list.length) % this.list.length;
+      const ch = this.list[candidate];
+      if (ch && ch.available !== false && Array.isArray(ch.s) && ch.s.some((stream) => stream && stream.u)) {
+        next = candidate;
+        break;
+      }
+    }
+
+    if (next < 0) {
+      toast('Нет других доступных каналов');
+      return;
+    }
+
+    this.index = next;
     this.gen += 1;
     this.streamIndex = 0;
     this.hideError();

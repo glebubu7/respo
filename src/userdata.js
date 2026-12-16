@@ -40,16 +40,70 @@ function write(key, value) {
  */
 function snapshot(ch) {
   return {
-    k: ch.k, n: ch.n, l: ch.l, c: ch.c, co: ch.co, la: ch.la, s: ch.s, q: ch.q, g: ch.g, p: ch.p,
+    k: ch.k, t: ch.t || '', n: ch.n, l: ch.l, c: ch.c, co: ch.co, la: ch.la, s: ch.s, q: ch.q, g: ch.g, p: ch.p,
   };
 }
 
 /** Item id: source + channel key, so two lists can't clash. */
+
 function itemId(sourceId, key) {
   return `${sourceId}|${key}`;
 }
 
+function normalized(value) {
+  return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function channelTvgId(ch) {
+  if (ch.t) return normalized(ch.t);
+  const key = String(ch.k || '');
+  return key.startsWith('id:') ? normalized(key.slice(3)) : '';
+}
+
+function favouriteIdentity(ch) {
+  const id = channelTvgId(ch);
+  if (id) return `id:${id}`;
+  const name = normalized(ch.n);
+  const countries = (ch.co || []).map(normalized).filter(Boolean).sort().join(',');
+  return `name:${name}|country:${countries}`;
+}
+
+function findFavouriteChannel(favourite, current) {
+  if (!current || !favourite.ch) return null;
+
+  const channels = Array.from(current.values());
+  const savedId = channelTvgId(favourite.ch);
+
+  if (savedId) {
+    return channels.find((ch) => channelTvgId(ch) === savedId) || null;
+  }
+
+  const identity = favouriteIdentity(favourite.ch);
+  const matches = channels.filter((ch) => favouriteIdentity(ch) === identity);
+  return matches.length === 1 ? matches[0] : null;
+}
+
 let favourites = read(KEY_FAV, []);
+
+// Migration: keep favourite metadata, but never retain obsolete stream URLs.
+let favouritesMigrated = false;
+favourites = favourites.map((f) => {
+  if (!f || !f.ch) return f;
+  const ch = { ...f.ch };
+
+  if (!ch.t && String(ch.k || '').startsWith('id:')) {
+    ch.t = ch.k.slice(3);
+  }
+
+  if (Array.isArray(ch.s) && ch.s.length) {
+    ch.s = [];
+    favouritesMigrated = true;
+  }
+
+  return { ...f, ch };
+});
+
+if (favouritesMigrated) write(KEY_FAV, favourites);
 let recent = read(KEY_RECENT, []);
 let failed = new Set(read(KEY_FAILED, []));
 const listeners = [];
@@ -72,40 +126,41 @@ export function onUserDataChange(fn) {
 // ---------------------------------------------------------------------------
 
 /** True when the channel is a favourite in that source. */
-export function isFavourite(sourceId, key) {
-  const id = itemId(sourceId, key);
+export function isFavourite(sourceId, channel) {
+  if (channel && typeof channel === 'object') {
+    const identity = favouriteIdentity(channel);
+    return favourites.some((f) => favouriteIdentity(f.ch || {}) === identity);
+  }
+  const id = itemId(sourceId, channel);
   return favourites.some((f) => f.id === id);
 }
 
-/**
- * Adds or removes a favourite.
- * @returns {boolean} true when it is now a favourite
- */
 export function toggleFavourite(sourceId, ch) {
-  const id = itemId(sourceId, ch.k);
-  const i = favourites.findIndex((f) => f.id === id);
+  const identity = favouriteIdentity(ch);
+  const i = favourites.findIndex((f) => favouriteIdentity(f.ch || {}) === identity);
+
   if (i >= 0) {
     favourites.splice(i, 1);
     write(KEY_FAV, favourites);
     changed();
     return false;
   }
+
   if (favourites.length >= MAX_FAVOURITES) favourites.pop();
-  favourites.unshift({ id, src: sourceId, ch: snapshot(ch) });
+  const saved = snapshot(ch);
+  saved.s = [];
+  favourites.unshift({ id: identity, src: sourceId, ch: saved });
   write(KEY_FAV, favourites);
   changed();
   return true;
 }
 
-/**
- * Favourite channels of a source, newest first. When `current` (the
- * loaded catalog's channels by key) is given, the live channel replaces the
- * snapshot so its streams are up to date.
- * @param {string} sourceId
- * @param {Map<string, Object>} [current]
- */
 export function favouritesOf(sourceId, current) {
-  return favourites.filter((f) => f.src === sourceId).map((f) => (current && current.get(f.ch.k)) || f.ch);
+  return favourites.map((f) => {
+    const live = findFavouriteChannel(f, current);
+    if (live) return live;
+    return { ...f.ch, s: [], available: false };
+  });
 }
 
 /** Number of favourites across all sources. */
@@ -194,10 +249,8 @@ export function clearFailed() {
 
 /** Removes everything stored for a source (when the source is deleted). */
 export function forgetSource(sourceId) {
-  favourites = favourites.filter((f) => f.src !== sourceId);
   recent = recent.filter((r) => r.src !== sourceId);
   failedKeys(sourceId).forEach((k) => failed.delete(itemId(sourceId, k)));
-  write(KEY_FAV, favourites);
   write(KEY_RECENT, recent);
   write(KEY_FAILED, Array.from(failed));
   changed();

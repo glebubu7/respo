@@ -110,7 +110,7 @@ export function splitKodiHeaders(line) {
 export function parseM3U(text, opts) {
   const maxEntries = (opts && opts.maxEntries) || Infinity;
   const entries = [];
-  let epgUrl = '';
+  const epgUrls = [];
   let truncated = false;
   // Strip a UTF-8 byte-order mark, which some providers send.
   const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
@@ -135,7 +135,12 @@ export function parseM3U(text, opts) {
       const upper = line.slice(0, 12).toUpperCase();
       if (upper.indexOf('#EXTM3U') === 0) {
         const h = parseAttributes(line.slice(7));
-        epgUrl = h['x-tvg-url'] || h['url-tvg'] || h['tvg-url'] || epgUrl;
+        ['x-tvg-url', 'url-tvg', 'tvg-url'].forEach((key) => {
+          (h[key] || '').split(',').forEach((url) => {
+            const value = url.trim();
+            if (value && epgUrls.indexOf(value) < 0) epgUrls.push(value);
+          });
+        });
       } else if (upper.indexOf('#EXTINF:') === 0) {
         const { attrText, title } = splitExtinf(line.slice(8));
         const attrs = parseAttributes(attrText);
@@ -185,6 +190,6 @@ export function parseM3U(text, opts) {
     }
   }
   return {
-    entries, epgUrl, truncated, isM3u,
+    entries, epgUrl: epgUrls[0] || '', epgUrls, truncated, isM3u,
   };
 }

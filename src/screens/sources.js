@@ -198,9 +198,9 @@ export class SourcesScreen extends Screen {
 
   async remove(src) {
     const ok = await confirmDialog({
-      title: `Remove ${src.name}?`,
-      message: 'Its stored channel list, favourites and history are deleted too.',
-      confirm: 'Remove',
+      title: `Удалить ${src.name}?`,
+      message: 'Сохранённый список каналов и история просмотров будут удалены. Избранное сохранится.',
+      confirm: 'Удалить',
       safe: true,
     });
     if (!ok) return;
@@ -209,7 +209,7 @@ export class SourcesScreen extends Screen {
     forgetSource(src.id);
     await deleteCatalog(src.id);
     if (wasActive) reloadActive();
-    toast(`${src.name} removed`);
+    toast(`Плейлист ${src.name} удалён`);
     focusFirst(this.listEl);
   }
 

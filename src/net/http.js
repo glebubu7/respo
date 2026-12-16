@@ -123,6 +123,66 @@ export async function fetchText(url) {
   }
 }
 
+
+/**
+ * Downloads XMLTV and optionally delivers text chunks as they arrive.
+ * Without onChunk, preserves the legacy Promise<string> behaviour.
+ * @param {string} url
+ * @param {(chunk: string) => void} [onChunk]
+ */
+export async function fetchEpg(url, onChunk) {
+  if (!hasLunaBus()) {
+    const text = await fetchText(url);
+    if (onChunk) {
+      onChunk(text);
+      return text.length;
+    }
+    return text;
+  }
+
+  const parts = onChunk ? null : [];
+  let size = 0;
+  const maxChars = 80 * 1024 * 1024;
+
+  try {
+    await lunaSubscribe('fetchEpg', {
+      url,
+      maxBytes: maxChars,
+      chunkChars: 128 * 1024,
+    }, (msg) => {
+      if (typeof msg.chunk === 'string') {
+        size += msg.chunk.length;
+        if (size > maxChars) {
+          throw new NetError('too-big', 'The EPG file is too large.');
+        }
+        if (onChunk) onChunk(msg.chunk);
+        else parts.push(msg.chunk);
+      }
+      return !!msg.done;
+    }, 60000);
+  } catch (e) {
+    if (e instanceof NetError) throw e;
+    if (e.code === 'http') {
+      throw new NetError('http', describeStatus(e.status || 0), e.status);
+    }
+    if (e.code === 'too-big') {
+      throw new NetError('too-big', 'The EPG file is too large for the TV.');
+    }
+    if (e.code === 'timeout') {
+      throw new NetError('timeout', 'The EPG server took too long to answer.');
+    }
+    if (e.code === 'network') {
+      throw new NetError('network', 'The EPG server could not be reached.');
+    }
+    throw new NetError('service', e.message || 'The EPG helper service failed.');
+  }
+
+  if (size === 0) {
+    throw new NetError('http', 'The EPG server sent an empty file.');
+  }
+
+  return onChunk ? size : parts.join('');
+}
 /**
  * @typedef {Object} ProbeResult
  * @property {boolean} ok        the request itself worked

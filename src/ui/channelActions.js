@@ -26,7 +26,7 @@ export function playChannel(list, index, extra) {
 
 /** True when the channel is a favourite of the active source. */
 export function isFav(ch) {
-  return isFavourite(sourceId(), ch.k);
+  return isFavourite(sourceId(), ch);
 }
 
 /** Adds or removes a favourite and says which. */
@@ -90,19 +90,21 @@ export function showChannelInfo(ch) {
  */
 export async function channelOptions(ch, list, index) {
   const fav = isFav(ch);
-  const options = [
-    { label: 'Play', value: 'play' },
-    { label: fav ? 'Remove from Favourites' : 'Add to Favourites', value: 'fav' },
-  ];
-  if (ch.s.length > 1) options.push({ label: 'Play a specific stream…', value: 'stream', hint: `${ch.s.length} streams` });
-  options.push({ label: 'Channel details', value: 'info' });
+  const unavailable = ch.available === false;
+  const options = [];
+  if (!unavailable) options.push({ label: 'Смотреть', value: 'play' });
+  options.push({ label: fav ? 'Удалить из избранного' : 'Добавить в избранное', value: 'fav' });
+  if (!unavailable && ch.s && ch.s.length > 1) {
+    options.push({ label: 'Выбрать поток…', value: 'stream', hint: `${ch.s.length} потоков` });
+  }
+  options.push({ label: 'Сведения о канале', value: 'info' });
   const choice = await chooseOption({ title: ch.n, options });
   if (choice === 'play') playChannel(list, index);
   else if (choice === 'fav') toggleFav(ch);
   else if (choice === 'info') showChannelInfo(ch);
   else if (choice === 'stream') {
     const s = await chooseOption({
-      title: 'Choose a stream',
+      title: 'Выберите поток',
       options: ch.s.map((st, i) => ({ label: describeStream(st, i), value: i })),
     });
     if (s !== undefined) playChannel(list, index, { stream: s });

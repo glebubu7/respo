@@ -14,7 +14,7 @@
  */
 
 const DB_NAME = 'prosperlgtv';
-const DB_VERSION = 1;
+const DB_VERSION = 4;
 
 /** @type {Promise<IDBDatabase|null>|null} */
 let opening = null;
@@ -44,6 +44,45 @@ export function openDb() {
       if (!db.objectStoreNames.contains('logos')) {
         const logos = db.createObjectStore('logos', { keyPath: 'key' });
         logos.createIndex('used', 'used');
+      }
+      let epg;
+      if (!db.objectStoreNames.contains('epg')) {
+        epg = db.createObjectStore('epg', { keyPath: 'id' });
+      } else {
+        epg = req.transaction.objectStore('epg');
+      }
+
+      if (!epg.indexNames.contains('sourceId')) {
+        epg.createIndex('sourceId', 'sourceId');
+      }
+      if (!epg.indexNames.contains('channelId')) {
+        epg.createIndex('channelId', 'channelId');
+      }
+      if (!epg.indexNames.contains('start')) {
+        epg.createIndex('start', 'start');
+      }
+      if (!epg.indexNames.contains('generation')) {
+        epg.createIndex('generation', 'generation');
+      }
+
+      let epgChannels;
+      if (!db.objectStoreNames.contains('epgChannels')) {
+        epgChannels = db.createObjectStore('epgChannels', { keyPath: 'id' });
+      } else {
+        epgChannels = req.transaction.objectStore('epgChannels');
+      }
+      if (!epgChannels.indexNames.contains('sourceId')) {
+        epgChannels.createIndex('sourceId', 'sourceId');
+      }
+      if (!epgChannels.indexNames.contains('generation')) {
+        epgChannels.createIndex('generation', 'generation');
+      }
+      if (!epgChannels.indexNames.contains('channelId')) {
+        epgChannels.createIndex('channelId', 'channelId');
+      }
+
+      if (!db.objectStoreNames.contains('epgMeta')) {
+        db.createObjectStore('epgMeta', { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -79,6 +118,37 @@ export async function request(store, mode, fn) {
     req.onsuccess = () => {
       result = req.result;
     };
+    tx.oncomplete = () => resolve(result === undefined ? null : result);
+    tx.onerror = () => resolve(null);
+    tx.onabort = () => resolve(null);
+  });
+}
+
+/**
+ * Runs a transaction across one or more stores.
+ * The callback must enqueue all IndexedDB requests synchronously.
+ * Resolves with its return value after commit, or null on failure.
+ * @param {string|string[]} stores
+ * @param {'readonly'|'readwrite'} mode
+ * @param {(tx: IDBTransaction) => *} fn
+ * @returns {Promise<*>}
+ */
+export async function transaction(stores, mode, fn) {
+  const db = await openDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    let tx;
+    let result = null;
+    try {
+      tx = db.transaction(stores, mode);
+      result = fn(tx);
+    } catch (e) {
+      if (tx) {
+        try { tx.abort(); } catch (_) {}
+      }
+      resolve(null);
+      return;
+    }
     tx.oncomplete = () => resolve(result === undefined ? null : result);
     tx.onerror = () => resolve(null);
     tx.onabort = () => resolve(null);
