@@ -188,6 +188,7 @@ export async function refreshEpgSource(sourceOrId) {
     },
   });
 
+  try {
   await fetchEpg(source.url, (chunk) => parser.feed(chunk));
   const counts = parser.finish();
   if (!counts.channels) throw new Error('The EPG file contains no valid channels.');
@@ -217,6 +218,12 @@ export async function refreshEpgSource(sourceOrId) {
     programmes: counts.programmes,
     updatedAt: Date.now(),
   };
+  } catch (error) {
+    // Remove an incomplete, never-activated generation. The previous active
+    // generation pointer is untouched, so existing guide data remains usable.
+    await removeGeneration(source.id, generation);
+    throw error;
+  }
 }
 
 /** Refreshes every enabled source independently; one failure won't stop others. */
