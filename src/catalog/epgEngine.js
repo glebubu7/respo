@@ -163,6 +163,7 @@ export async function refreshEpgSource(sourceOrId) {
   const channels = [];
   const programmes = [];
   const channelIds = Object.create(null);
+  let channelSequence = 0;
   let programmeSequence = 0;
 
   async function flushPending(force) {
@@ -182,9 +183,10 @@ export async function refreshEpgSource(sourceOrId) {
 
   const parser = new XmltvParser({
     onChannel(item) {
-      if (channels.length >= MAX_CHANNELS) throw new Error('The EPG contains too many channels.');
       if (channelIds[item.id]) return;
+      if (channelSequence >= MAX_CHANNELS) throw new Error('The EPG contains too many channels.');
       channelIds[item.id] = true;
+      channelSequence += 1;
       channels.push({
         id: channelRecordId(source.id, generation, item.id),
         sourceId: source.id,
@@ -195,7 +197,7 @@ export async function refreshEpgSource(sourceOrId) {
       });
     },
     onProgramme(item) {
-      if (programmes.length >= MAX_PROGRAMMES) throw new Error('The EPG contains too many programmes.');
+      if (programmeSequence >= MAX_PROGRAMMES) throw new Error('The EPG contains too many programmes.');
       programmes.push({
         ...item,
         id: programmeRecordId(source.id, generation, programmeSequence++),
