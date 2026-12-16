@@ -143,6 +143,7 @@ function install(source, channels) {
   catalog.source = source;
   catalog.channels = channels;
   catalog.byKey = new Map(channels.map((ch) => [ch.k, ch]));
+  catalog.epgMatches = {};
   catalog.facets = facets(channels);
   catalog.state = channels.length ? 'ready' : 'empty';
 }
