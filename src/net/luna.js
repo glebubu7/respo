@@ -100,7 +100,16 @@ export function lunaSubscribe(method, params, onMessage, idleTimeoutMs) {
         return;
       }
       try {
-        if (onMessage(res)) finish(resolve);
+        var handled = onMessage(res);
+        if (handled && typeof handled.then === 'function') {
+          handled.then(function (done) {
+            if (done) finish(resolve);
+          }, function (error) {
+            finish(reject, error);
+          });
+        } else if (handled) {
+          finish(resolve);
+        }
       } catch (e) {
         finish(reject, e);
       }
