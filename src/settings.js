@@ -30,6 +30,8 @@ export const START_MODES = {
 export const DEFAULTS = {
   /** Key of REFRESH_POLICIES. */
   refresh: 'week',
+  /** Independent XMLTV update policy. */
+  epgRefresh: 'day',
   /** Show channel logos at all. Off stores nothing and downloads nothing. */
   logos: true,
   /** Persistent logo cache size in MB (see LOGO_BUDGETS_MB). */
