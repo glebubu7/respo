@@ -1,0 +1,291 @@
+/**
+ * XMLTV download, parsing and generation-safe IndexedDB storage.
+ *
+ * Each source is refreshed into a new generation. The active generation
+ * pointer changes only after the complete document has parsed and every
+ * batch has been committed, so a failed refresh leaves the last good guide
+ * available.
+ */
+import { openDb, transaction, walk } from '../store/db.js';
+import { fetchEpg } from '../net/http.js';
+import { XmltvParser } from './xmltv.js';
+import { listEpgSources } from './epgSources.js';
+import { programmeWindow, programmesInRange } from './epgQuery.js';
+
+const BATCH_SIZE = 250;
+const MAX_CHANNELS = 100000;
+const MAX_PROGRAMMES = 1000000;
+let generationSequence = 0;
+
+function makeGeneration() {
+  generationSequence += 1;
+  return Date.now().toString(36) + '-' + generationSequence.toString(36);
+}
+
+function channelRecordId(sourceId, generation, channelId) {
+  return sourceId + '|' + generation + '|' + channelId;
+}
+
+function programmeRecordId(sourceId, generation, index) {
+  return sourceId + '|' + generation + '|p' + index;
+}
+
+function idbRange(value) {
+  return typeof IDBKeyRange !== 'undefined' ? IDBKeyRange.only(value) : value;
+}
+
+async function putBatch(storeName, records) {
+  if (!records.length) return true;
+  const result = await transaction(storeName, 'readwrite', (tx) => {
+    const store = tx.objectStore(storeName);
+    records.forEach((record) => store.put(record));
+    return records.length;
+  });
+  return result === records.length;
+}
+
+async function readGeneration(storeName, generation, onRecord) {
+  const db = await openDb();
+  if (!db) throw new Error('IndexedDB is not available.');
+  return new Promise((resolve, reject) => {
+    let tx;
+    let count = 0;
+    try {
+      tx = db.transaction(storeName, 'readonly');
+      const store = tx.objectStore(storeName);
+      const index = store.index('generation');
+      const req = index.openCursor(idbRange(generation));
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        count += 1;
+        onRecord(cursor.value);
+        cursor.continue();
+      };
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    tx.oncomplete = () => resolve(count);
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB read failed.'));
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB read was aborted.'));
+  });
+}
+
+async function getMeta(id) {
+  const result = await transaction('epgMeta', 'readonly', (tx) => {
+    const request = tx.objectStore('epgMeta').get(id);
+    request.onsuccess = () => {};
+    return request;
+  });
+  return result || null;
+}
+
+async function activateGeneration(sourceId, generation, counts) {
+  const db = await openDb();
+  if (!db) throw new Error('IndexedDB is not available.');
+  return new Promise((resolve, reject) => {
+    let tx;
+    try {
+      tx = db.transaction('epgMeta', 'readwrite');
+      tx.objectStore('epgMeta').put({
+        id: 'active:' + sourceId,
+        sourceId,
+        generation,
+        updatedAt: Date.now(),
+        channels: counts.channels,
+        programmes: counts.programmes,
+      });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('Could not activate EPG data.'));
+    tx.onabort = () => reject(tx.error || new Error('Could not activate EPG data.'));
+  });
+}
+
+/** Remove records from an older generation after the new one is active. */
+async function removeGeneration(sourceId, generation) {
+  if (!generation) return;
+  const db = await openDb();
+  if (!db) return;
+  for (const storeName of ['epg', 'epgChannels']) {
+    await new Promise((resolve) => {
+      let tx;
+      try {
+        tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const req = store.index('generation').openCursor(idbRange(generation));
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (!cursor) return;
+          if (cursor.value.sourceId === sourceId) cursor.delete();
+          cursor.continue();
+        };
+      } catch (e) {
+        resolve();
+        return;
+      }
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+      tx.onabort = resolve;
+    });
+  }
+}
+
+/**
+ * Refreshes one EPG source.
+ * Returns counts and the active generation; throws on download, parse or
+ * storage errors without replacing the previously active generation.
+ */
+export async function refreshEpgSource(sourceOrId) {
+  const source = typeof sourceOrId === 'string'
+    ? listEpgSources().find((item) => item.id === sourceOrId)
+    : sourceOrId;
+  if (!source || !source.id || !source.url) throw new Error('EPG source was not found.');
+  if (source.enabled === false) throw new Error('This EPG source is disabled.');
+
+  const previous = await getMeta('active:' + source.id);
+  const generation = makeGeneration();
+  const channels = [];
+  const programmes = [];
+  const channelIds = Object.create(null);
+  const parser = new XmltvParser({
+    onChannel(item) {
+      if (channels.length >= MAX_CHANNELS) throw new Error('The EPG contains too many channels.');
+      if (channelIds[item.id]) return;
+      channelIds[item.id] = true;
+      channels.push({
+        id: channelRecordId(source.id, generation, item.id),
+        sourceId: source.id,
+        generation,
+        channelId: item.id,
+        names: item.names || [],
+        icon: item.icon || '',
+      });
+    },
+    onProgramme(item) {
+      if (programmes.length >= MAX_PROGRAMMES) throw new Error('The EPG contains too many programmes.');
+      programmes.push({
+        ...item,
+        id: programmeRecordId(source.id, generation, programmes.length),
+        sourceId: source.id,
+        generation,
+      });
+    },
+  });
+
+  await fetchEpg(source.url, (chunk) => parser.feed(chunk));
+  const counts = parser.finish();
+  if (!counts.channels) throw new Error('The EPG file contains no valid channels.');
+
+  for (let i = 0; i < channels.length; i += BATCH_SIZE) {
+    if (!await putBatch('epgChannels', channels.slice(i, i + BATCH_SIZE))) {
+      throw new Error('Could not save EPG channel data.');
+    }
+  }
+  for (let i = 0; i < programmes.length; i += BATCH_SIZE) {
+    if (!await putBatch('epg', programmes.slice(i, i + BATCH_SIZE))) {
+      throw new Error('Could not save EPG programme data.');
+    }
+  }
+
+  await activateGeneration(source.id, generation, counts);
+  if (previous && previous.generation !== generation) {
+    // Cleanup is deliberately after activation. Cleanup failure must not
+    // make a successfully imported guide appear to have failed.
+    removeGeneration(source.id, previous.generation).catch(() => {});
+  }
+
+  return {
+    sourceId: source.id,
+    generation,
+    channels: counts.channels,
+    programmes: counts.programmes,
+    updatedAt: Date.now(),
+  };
+}
+
+/** Refreshes every enabled source independently; one failure won't stop others. */
+export async function refreshEnabledEpgSources() {
+  const sources = listEpgSources().filter((item) => item.enabled !== false);
+  const results = [];
+  for (const source of sources) {
+    try {
+      results.push({ sourceId: source.id, ok: true, result: await refreshEpgSource(source) });
+    } catch (error) {
+      results.push({ sourceId: source.id, ok: false, error: error.message || String(error) });
+    }
+  }
+  return results;
+}
+
+/** Returns status metadata for configured EPG sources. */
+export async function getEpgStatus() {
+  const sources = listEpgSources();
+  const result = [];
+  for (const source of sources) {
+    const meta = await getMeta('active:' + source.id);
+    result.push({
+      ...source,
+      updatedAt: meta ? meta.updatedAt : 0,
+      channels: meta ? meta.channels : 0,
+      programmes: meta ? meta.programmes : 0,
+      hasData: !!(meta && meta.generation),
+    });
+  }
+  return result;
+}
+
+/**
+ * Reads all active source records for one XMLTV channel ID.
+ * Multiple sources are merged in source order; duplicate programme intervals
+ * with the same title are collapsed.
+ */
+export async function getEpgProgrammes(channelId) {
+  if (!channelId) return [];
+  const sources = listEpgSources().filter((item) => item.enabled !== false);
+  const output = [];
+  const seen = Object.create(null);
+  for (const source of sources) {
+    const meta = await getMeta('active:' + source.id);
+    if (!meta || !meta.generation) continue;
+    await readGeneration('epg', meta.generation, (item) => {
+      if (item.sourceId !== source.id || item.channel !== channelId) return;
+      const key = item.start + '|' + item.stop + '|' + item.title;
+      if (seen[key]) return;
+      seen[key] = true;
+      output.push(item);
+    });
+  }
+  output.sort((a, b) => a.start - b.start);
+  return output;
+}
+
+/** Channel metadata for all active EPG sources. */
+export async function getEpgChannelList() {
+  const sources = listEpgSources().filter((item) => item.enabled !== false);
+  const output = [];
+  for (const source of sources) {
+    const meta = await getMeta('active:' + source.id);
+    if (!meta || !meta.generation) continue;
+    await readGeneration('epgChannels', meta.generation, (item) => {
+      if (item.sourceId === source.id) output.push(item);
+    });
+  }
+  return output;
+}
+
+/** Convenience query: read a channel's programmes and select its time window. */
+export async function getEpgWindow(channelId, channelName, now, futureCount) {
+  const programmes = await getEpgProgrammes(channelId);
+  return programmeWindow(programmes, channelName, now, futureCount);
+}
+
+/** Convenience query for the full guide interval. */
+export async function getEpgRange(channelId, channelName, from, to) {
+  const programmes = await getEpgProgrammes(channelId);
+  return programmesInRange(programmes, channelName, from, to);
+}
