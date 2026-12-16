@@ -6,7 +6,7 @@
  * batch has been committed, so a failed refresh leaves the last good guide
  * available.
  */
-import { openDb, transaction, walk } from '../store/db.js';
+import { openDb, transaction } from '../store/db.js';
 import { fetchEpg } from '../net/http.js';
 import { XmltvParser } from './xmltv.js';
 import { listEpgSources } from './epgSources.js';
@@ -73,12 +73,23 @@ async function readGeneration(storeName, generation, onRecord) {
 }
 
 async function getMeta(id) {
-  const result = await transaction('epgMeta', 'readonly', (tx) => {
-    const request = tx.objectStore('epgMeta').get(id);
-    request.onsuccess = () => {};
-    return request;
+  const db = await openDb();
+  if (!db) throw new Error('IndexedDB is not available.');
+  return new Promise((resolve, reject) => {
+    let tx;
+    let value = null;
+    try {
+      tx = db.transaction('epgMeta', 'readonly');
+      const request = tx.objectStore('epgMeta').get(id);
+      request.onsuccess = () => { value = request.result || null; };
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    tx.oncomplete = () => resolve(value);
+    tx.onerror = () => reject(tx.error || new Error('Could not read EPG metadata.'));
+    tx.onabort = () => reject(tx.error || new Error('EPG metadata read was aborted.'));
   });
-  return result || null;
 }
 
 async function activateGeneration(sourceId, generation, counts) {
