@@ -18,6 +18,7 @@ import { closeTopModal, confirmDialog, hasModal } from './ui/overlay.js';
 import { initLogoCache } from './cache/logoCache.js';
 import { getSettings, onSettingsChange, updateSettings } from './settings.js';
 import { catalog, loadActive } from './catalog/catalog.js';
+import { refreshDueEpgSources } from './catalog/epgScheduler.js';
 import { lastWatched } from './userdata.js';
 
 import { ChannelsScreen } from './screens/live.js';
@@ -136,6 +137,8 @@ async function start() {
   document.body.classList.toggle('dev', __DEV__);
   await applyLogoSettings();
   await loadActive();
+  // Show cached channel data first; guide refresh continues independently.
+  refreshDueEpgSources().catch(() => {});
   openSection('live');
 
   if (!getSettings().noticeSeen) {
