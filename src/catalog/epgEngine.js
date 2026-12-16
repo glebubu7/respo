@@ -163,6 +163,23 @@ export async function refreshEpgSource(sourceOrId) {
   const channels = [];
   const programmes = [];
   const channelIds = Object.create(null);
+  let programmeSequence = 0;
+
+  async function flushPending(force) {
+    while (channels.length >= BATCH_SIZE || (force && channels.length)) {
+      const batch = channels.splice(0, force ? BATCH_SIZE : BATCH_SIZE);
+      if (!await putBatch('epgChannels', batch)) {
+        throw new Error('Could not save EPG channel data.');
+      }
+    }
+    while (programmes.length >= BATCH_SIZE || (force && programmes.length)) {
+      const batch = programmes.splice(0, force ? BATCH_SIZE : BATCH_SIZE);
+      if (!await putBatch('epg', batch)) {
+        throw new Error('Could not save EPG programme data.');
+      }
+    }
+  }
+
   const parser = new XmltvParser({
     onChannel(item) {
       if (channels.length >= MAX_CHANNELS) throw new Error('The EPG contains too many channels.');
@@ -181,7 +198,7 @@ export async function refreshEpgSource(sourceOrId) {
       if (programmes.length >= MAX_PROGRAMMES) throw new Error('The EPG contains too many programmes.');
       programmes.push({
         ...item,
-        id: programmeRecordId(source.id, generation, programmes.length),
+        id: programmeRecordId(source.id, generation, programmeSequence++),
         sourceId: source.id,
         generation,
       });
@@ -189,20 +206,16 @@ export async function refreshEpgSource(sourceOrId) {
   });
 
   try {
-    await fetchEpg(source.url, (chunk) => parser.feed(chunk));
+    await fetchEpg(source.url, async (chunk) => {
+      parser.feed(chunk);
+      // The helper pauses the HTTP stream until this callback resolves and
+      // the client acknowledges the chunk. Only a small partial batch remains
+      // in memory while IndexedDB commits complete batches.
+      await flushPending(false);
+    });
     const counts = parser.finish();
     if (!counts.channels) throw new Error('The EPG file contains no valid channels.');
-
-    for (let i = 0; i < channels.length; i += BATCH_SIZE) {
-      if (!await putBatch('epgChannels', channels.slice(i, i + BATCH_SIZE))) {
-        throw new Error('Could not save EPG channel data.');
-      }
-    }
-    for (let i = 0; i < programmes.length; i += BATCH_SIZE) {
-      if (!await putBatch('epg', programmes.slice(i, i + BATCH_SIZE))) {
-        throw new Error('Could not save EPG programme data.');
-      }
-    }
+    await flushPending(true);
 
     await activateGeneration(source.id, generation, counts);
     if (previous && previous.generation !== generation) {
