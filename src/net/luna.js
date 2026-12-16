@@ -58,7 +58,7 @@ export function lunaCall(method, params, timeoutMs) {
  * every response; return true from it when the last one has arrived.
  * @param {string} method
  * @param {Object} params  `subscribe: true` is added
- * @param {(msg: Object) => boolean} onMessage
+ * @param {(msg: Object) => (boolean|Promise<boolean>)} onMessage
  * @param {number} [idleTimeoutMs] fail when nothing arrives for this long
  * @returns {Promise<void>}
  */
