@@ -1,0 +1,58 @@
+/**
+ * Independent XMLTV refresh policy.
+ *
+ * The guide has its own last-successful timestamp per source. It is refreshed
+ * at launch (or after M3U discovers a new URL) only when due. A manual policy
+ * never starts background downloads; the explicit "Update now" action ignores
+ * the age check but still skips disabled sources.
+ */
+import { getSettings, REFRESH_POLICIES } from '../settings.js';
+import {
+  getEpgStatus, refreshEpgSource,
+} from './epgEngine.js';
+
+let dueRun = null;
+let forceRun = null;
+
+async function runRefresh(force) {
+  const statuses = await getEpgStatus();
+  const policyKey = getSettings().epgRefresh || 'day';
+  const policy = REFRESH_POLICIES[policyKey] || REFRESH_POLICIES.day;
+  const now = Date.now();
+  const selected = statuses.filter((source) => {
+    if (source.enabled === false) return false;
+    if (force) return true;
+    if (policyKey === 'manual') return false;
+    return !source.hasData || !source.updatedAt || now - source.updatedAt >= policy.maxAgeMs;
+  });
+
+  const results = [];
+  for (const source of selected) {
+    try {
+      const result = await refreshEpgSource(source.id);
+      results.push({ sourceId: source.id, name: source.name, ok: true, result });
+    } catch (error) {
+      results.push({
+        sourceId: source.id,
+        name: source.name,
+        ok: false,
+        error: error && error.message ? error.message : String(error),
+      });
+    }
+  }
+  return results;
+}
+
+/** Refreshes only sources whose independent EPG policy is due. */
+export function refreshDueEpgSources() {
+  if (dueRun) return dueRun;
+  dueRun = runRefresh(false).finally(() => { dueRun = null; });
+  return dueRun;
+}
+
+/** Explicit user request: refresh every enabled source regardless of age. */
+export function refreshAllEpgSources() {
+  if (forceRun) return forceRun;
+  forceRun = runRefresh(true).finally(() => { forceRun = null; });
+  return forceRun;
+}
