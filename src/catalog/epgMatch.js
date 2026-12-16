@@ -14,14 +14,14 @@ import { fold } from './model.js';
 const MAPPING_KEY = 'prosperlgtv.epgMappings.v1';
 
 function normaliseId(value) {
-  return fold(String(value || '')).replace(/[^a-z0-9]/g, '');
+  return fold(String(value || '')).replace(/[^a-z0-9а-яё]/g, '');
 }
 
 function normaliseName(value) {
   return fold(String(value || ''))
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^a-z0-9а-яё]+/g, ' ')
     .trim()
-    .replace(/\\s+/g, ' ');
+    .replace(/\s+/g, ' ');
 }
 
 /** Groups duplicate XMLTV channel IDs across sources into one logical channel. */
