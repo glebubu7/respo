@@ -59,24 +59,48 @@ service.register('fetchText', function (message) {
   });
 });
 
+var epgTransferSequence = 0;
+var pendingEpgAcks = Object.create(null);
+
 service.register('fetchEpg', function (message) {
   var p = message.payload || {};
   if (!p.url) {
     message.respond({ returnValue: false, errorCode: 'params', errorText: 'An EPG address is required.' });
     return;
   }
+  epgTransferSequence += 1;
+  var transferId = String(Date.now()) + '-' + String(epgTransferSequence);
   var seq = 0;
-  net.fetchEpg(p.url, { maxBytes: p.maxBytes }, function (chunk) {
+
+  net.fetchEpg(p.url, { maxBytes: p.maxBytes, chunkChars: p.chunkChars }, function (chunk, resume) {
     seq += 1;
-    message.respond({ returnValue: true, chunk: chunk, seq: seq });
+    var key = transferId + ':' + seq;
+    var timer = setTimeout(function () {
+      delete pendingEpgAcks[key];
+      resume();
+    }, 30000);
+    pendingEpgAcks[key] = function () {
+      clearTimeout(timer);
+      delete pendingEpgAcks[key];
+      resume();
+    };
+    message.respond({ returnValue: true, transferId: transferId, chunk: chunk, seq: seq });
   }, function (err) {
     if (err) {
       fail(message, err);
       return;
     }
     seq += 1;
-    message.respond({ returnValue: true, done: true, seq: seq });
+    message.respond({ returnValue: true, transferId: transferId, done: true, seq: seq });
   });
+});
+
+service.register('ackEpg', function (message) {
+  var p = message.payload || {};
+  var key = String(p.transferId || '') + ':' + String(p.seq || '');
+  var resume = pendingEpgAcks[key];
+  if (resume) resume();
+  message.respond({ returnValue: true });
 });
 
 service.register('probe', function (message) {
