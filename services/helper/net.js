@@ -207,16 +207,35 @@ function fetchEpg(url, opts, onChunk, cb) {
       cb(error || null);
     }
 
-    function emitChunk(chunk) {
-      if (!chunk || finished) return;
-      try {
-        onChunk(chunk);
-      } catch (e) {
-        finish(e);
-      }
-    }
-
     function consume(stream) {
+      var ended = false;
+      var waiting = false;
+
+      function drain() {
+        if (finished || waiting) return;
+        if (buffer.length >= chunkChars || (ended && buffer.length)) {
+          var chunk = buffer.slice(0, chunkChars);
+          buffer = buffer.slice(chunk.length);
+          waiting = true;
+          stream.pause();
+          var resumed = false;
+          function resume() {
+            if (resumed || finished) return;
+            resumed = true;
+            waiting = false;
+            drain();
+            if (!waiting && !finished) stream.resume();
+          }
+          try {
+            onChunk(chunk, resume);
+          } catch (e) {
+            finish(e);
+          }
+          return;
+        }
+        if (ended && !buffer.length) finish(null);
+      }
+
       stream.on('data', function (data) {
         if (finished) return;
         outputBytes += data.length;
@@ -225,21 +244,13 @@ function fetchEpg(url, opts, onChunk, cb) {
           return;
         }
         buffer += decoder.write(data);
-        while (buffer.length >= chunkChars && !finished) {
-          emitChunk(buffer.slice(0, chunkChars));
-          buffer = buffer.slice(chunkChars);
-        }
+        drain();
       });
       stream.on('end', function () {
         if (finished) return;
         buffer += decoder.end();
-        if (buffer) emitChunk(buffer);
-        if (finished) return;
-        if (outputBytes === 0) {
-          finish(netError('http', 'The server sent an empty file.'));
-        } else {
-          finish(null);
-        }
+        ended = true;
+        drain();
       });
       stream.on('error', function (e) {
         finish(netError('network', e.code || e.message));
