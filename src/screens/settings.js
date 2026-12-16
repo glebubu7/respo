@@ -108,6 +108,7 @@ export class SettingsScreen extends Screen {
     items.push(this.row('epgRefreshNow', 'Update TV guide now', 'All enabled sources', async () => {
       toast('Updating TV guide…');
       const results = await refreshAllEpgSources();
+      await refreshCatalogEpgMatches();
       const ok = results.filter((item) => item.ok).length;
       const failed = results.length - ok;
       toast(failed ? `EPG updated: ${ok}, errors: ${failed}` : `EPG updated: ${ok}` , failed ? 'error' : '');
