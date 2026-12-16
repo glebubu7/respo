@@ -25,7 +25,7 @@
  */
 export function channelEpgOffsetMinutes(name) {
   const text = String(name || '').trim();
-  const match = /([^\\d])\\s*\\+(\\d{1,2})$/.exec(text);
+  const match = /([^\d])\s*\+(\d{1,2})$/.exec(text);
   if (!match) return 0;
 
   const hours = Number(match[2]);
