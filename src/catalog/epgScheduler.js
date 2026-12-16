@@ -11,8 +11,7 @@ import {
   getEpgStatus, refreshEpgSource,
 } from './epgEngine.js';
 
-let dueRun = null;
-let forceRun = null;
+let activeRun = null;
 
 async function runRefresh(force) {
   const statuses = await getEpgStatus();
@@ -45,14 +44,14 @@ async function runRefresh(force) {
 
 /** Refreshes only sources whose independent EPG policy is due. */
 export function refreshDueEpgSources() {
-  if (dueRun) return dueRun;
-  dueRun = runRefresh(false).finally(() => { dueRun = null; });
-  return dueRun;
+  if (activeRun) return activeRun;
+  activeRun = runRefresh(false).finally(() => { activeRun = null; });
+  return activeRun;
 }
 
 /** Explicit user request: refresh every enabled source regardless of age. */
 export function refreshAllEpgSources() {
-  if (forceRun) return forceRun;
-  forceRun = runRefresh(true).finally(() => { forceRun = null; });
-  return forceRun;
+  if (activeRun) return activeRun;
+  activeRun = runRefresh(true).finally(() => { activeRun = null; });
+  return activeRun;
 }
