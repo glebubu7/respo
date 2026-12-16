@@ -22,6 +22,7 @@ import { activeSource, getSource } from './sources.js';
 import { syncDiscoveredEpg } from './epgSources.js';
 import { REFRESH_POLICIES, getSettings } from '../settings.js';
 import { refreshDueEpgSources } from './epgScheduler.js';
+import { getEpgMatches } from './epgEngine.js';
 
 /** Most channels kept from one playlist; more would strain the TV's RAM. */
 export const MAX_CHANNELS = 60000;
@@ -56,6 +57,8 @@ export const catalog = {
   refreshing: false,
   /** Message of the last failed refresh of the active source, or ''. */
   error: '',
+  /** M3U channel key → matched XMLTV metadata. */
+  epgMatches: {},
 };
 
 const listeners = [];
@@ -78,6 +81,23 @@ function emit() {
     }
   }
 }
+
+/** Rebuilds the active catalog's EPG match map without changing channel keys. */
+export async function refreshCatalogEpgMatches() {
+  if (!catalog.channels.length) {
+    catalog.epgMatches = {};
+    return catalog.epgMatches;
+  }
+  try {
+    const result = await getEpgMatches(catalog.channels);
+    catalog.epgMatches = result.matches || {};
+    emit();
+  } catch (error) {
+    console.warn('Could not match EPG channels', error);
+  }
+  return catalog.epgMatches;
+}
+
 
 // ---------------------------------------------------------------------------
 // Metadata (localStorage)
@@ -154,6 +174,7 @@ export async function loadActive() {
   }
   if (!loaded) install(source, []);
   emit();
+  refreshCatalogEpgMatches();
 
   const meta = catalogMeta(source.id);
   const policy = REFRESH_POLICIES[getSettings().refresh] || REFRESH_POLICIES.week;
@@ -248,7 +269,7 @@ async function doRefresh(sourceId) {
     syncDiscoveredEpg(sourceId, parsed.epgUrls || (parsed.epgUrl ? [parsed.epgUrl] : []));
     // EPG has its own policy and timestamp; a playlist refresh does not force
     // an already-fresh guide to download again.
-    refreshDueEpgSources().catch(() => {});
+    refreshDueEpgSources().then(() => refreshCatalogEpgMatches()).catch(() => {});
 
     if (isActive()) {
       install(source, channels);
