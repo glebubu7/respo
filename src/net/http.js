@@ -134,7 +134,7 @@ export async function fetchEpg(url, onChunk) {
   if (!hasLunaBus()) {
     const text = await fetchText(url);
     if (onChunk) {
-      onChunk(text);
+      await onChunk(text);
       return text.length;
     }
     return text;
@@ -149,14 +149,18 @@ export async function fetchEpg(url, onChunk) {
       url,
       maxBytes: maxChars,
       chunkChars: 128 * 1024,
-    }, (msg) => {
+    }, async (msg) => {
       if (typeof msg.chunk === 'string') {
         size += msg.chunk.length;
         if (size > maxChars) {
           throw new NetError('too-big', 'The EPG file is too large.');
         }
-        if (onChunk) onChunk(msg.chunk);
-        else parts.push(msg.chunk);
+        if (onChunk) {
+          await onChunk(msg.chunk);
+          await lunaCall('ackEpg', { transferId: msg.transferId, seq: msg.seq }, 15000);
+        } else {
+          parts.push(msg.chunk);
+        }
       }
       return !!msg.done;
     }, 60000);
