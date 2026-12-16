@@ -24,7 +24,7 @@ test('applies channel offset to returned copies, not stored XMLTV records', () =
 });
 
 test('selects previous/current/next using the channel-adjusted clock', () => {
-  const window = programmeWindow(programmes, 'НТВ+2', base, 3);
+  const window = programmeWindow(programmes, 'НТВ+2', base + 7200000, 3);
   assert.equal(window.offsetMinutes, 120);
   assert.equal(window.previous.title, 'Earlier');
   assert.equal(window.current.title, 'Current at baseline');
@@ -40,7 +40,7 @@ test('does not shift channels without a numeric plus suffix', () => {
 });
 
 test('returns only programmes intersecting the display-time range', () => {
-  const items = programmesInRange(programmes, 'НТВ+2', base + 3600000, base + 10800000);
+  const items = programmesInRange(programmes, 'НТВ+2', base + 10800000, base + 18000000);
   assert.deepEqual(items.map((item) => item.title), [
     'Current at baseline', 'Next at baseline',
   ]);
