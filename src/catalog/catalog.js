@@ -21,6 +21,7 @@ import {
 import { activeSource, getSource } from './sources.js';
 import { syncDiscoveredEpg } from './epgSources.js';
 import { REFRESH_POLICIES, getSettings } from '../settings.js';
+import { refreshDueEpgSources } from './epgScheduler.js';
 
 /** Most channels kept from one playlist; more would strain the TV's RAM. */
 export const MAX_CHANNELS = 60000;
@@ -245,6 +246,9 @@ async function doRefresh(sourceId) {
     // Update only URLs discovered in this successfully loaded playlist.
     // Manually added EPG sources and other playlists remain untouched.
     syncDiscoveredEpg(sourceId, parsed.epgUrls || (parsed.epgUrl ? [parsed.epgUrl] : []));
+    // EPG has its own policy and timestamp; a playlist refresh does not force
+    // an already-fresh guide to download again.
+    refreshDueEpgSources().catch(() => {});
 
     if (isActive()) {
       install(source, channels);
