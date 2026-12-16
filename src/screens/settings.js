@@ -103,6 +103,27 @@ export class SettingsScreen extends Screen {
       this.render();
     }));
 
+    section('TV guide (EPG)');
+    items.push(this.picker('epgRefresh', 'Update TV guide', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
+    items.push(this.row('epgRefreshNow', 'Update TV guide now', 'All enabled sources', async () => {
+      toast('Updating TV guide…');
+      const results = await refreshAllEpgSources();
+      const ok = results.filter((item) => item.ok).length;
+      const failed = results.length - ok;
+      toast(failed ? `EPG updated: ${ok}, errors: ${failed}` : `EPG updated: ${ok}` , failed ? 'error' : '');
+      this.render();
+    }));
+    items.push(this.row('epgStatus', 'TV guide sources', 'View status', async () => {
+      const statuses = await getEpgStatus();
+      const lines = statuses.length ? statuses.map((item) => `${item.name}: ${item.hasData ? `${item.channels} channels, ${item.programmes} programmes` : 'not downloaded'}`).join('\\n') : 'No EPG sources configured.';
+      await openModal(h('div', { class: 'dialog-panel' }, [
+        h('h2', {}, 'TV guide sources'),
+        h('p', { class: 'settings-note' }, lines),
+        h('div', { class: 'dialog-actions' }, [h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Close')]),
+      ]));
+      function close() { const active = document.querySelector('.modal .button.focusable'); if (active) active.click(); }
+    }));
+
     section('Hide channels');
     items.push(this.toggle('hideGeo', 'Geo-blocked channels', 'Listed as only available in some countries'));
     items.push(this.toggle('hidePartTime', 'Part-time channels', 'Listed as not on air 24/7'));
