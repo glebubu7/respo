@@ -261,7 +261,13 @@ export async function getEpgStatus() {
   const sources = listEpgSources();
   const result = [];
   for (const source of sources) {
-    const meta = await getMeta('active:' + source.id);
+    let meta = null;
+    try {
+      meta = await getMeta('active:' + source.id);
+    } catch (error) {
+      // Status remains useful even when IndexedDB is unavailable; an actual
+      // refresh will report the storage error to the caller.
+    }
     result.push({
       ...source,
       updatedAt: meta ? meta.updatedAt : 0,
