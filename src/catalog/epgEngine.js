@@ -11,6 +11,7 @@ import { fetchEpg } from '../net/http.js';
 import { XmltvParser } from './xmltv.js';
 import { listEpgSources } from './epgSources.js';
 import { programmeWindow, programmesInRange } from './epgQuery.js';
+import { getEpgMappings, matchEpgChannels } from './epgMatch.js';
 
 const BATCH_SIZE = 250;
 const MAX_CHANNELS = 100000;
@@ -321,4 +322,15 @@ export async function getEpgWindow(channelId, channelName, now, futureCount) {
 export async function getEpgRange(channelId, channelName, from, to) {
   const programmes = await getEpgProgrammes(channelId);
   return programmesInRange(programmes, channelName, from, to);
+}
+
+
+/**
+ * Matches a loaded M3U catalog against the active XMLTV channel metadata.
+ * Explicit user mappings take priority; uncertain automatic matches are
+ * returned separately and are never guessed.
+ */
+export async function getEpgMatches(channels) {
+  const epgChannels = await getEpgChannelList();
+  return matchEpgChannels(channels, epgChannels, getEpgMappings());
 }
