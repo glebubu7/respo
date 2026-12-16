@@ -9,6 +9,8 @@ test('reads a trailing regional offset from channel names', () => {
   assert.equal(channelEpgOffsetMinutes('НТВ+0'), 0);
   assert.equal(channelEpgOffsetMinutes('НТВ+2'), 120);
   assert.equal(channelEpgOffsetMinutes('НТВ +2'), 120);
+  assert.equal(channelEpgOffsetMinutes('НТВ   +2'), 120);
+  assert.equal(channelEpgOffsetMinutes('НТВ\t+2'), 120);
   assert.equal(channelEpgOffsetMinutes('НТВ HD +4'), 240);
 });
 
