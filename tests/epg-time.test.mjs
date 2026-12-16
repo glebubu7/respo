@@ -14,9 +14,11 @@ test('reads a trailing regional offset from channel names', () => {
   assert.equal(channelEpgOffsetMinutes('НТВ HD +4'), 240);
 });
 
-test('does not treat ordinary channel numbers or embedded plus signs as offsets', () => {
+test('treats any trailing plus-number as an offset', () => {
   assert.equal(channelEpgOffsetMinutes('НТВ'), 0);
-  assert.equal(channelEpgOffsetMinutes('1+1'), 0);
+  assert.equal(channelEpgOffsetMinutes('1+1'), 60);
+  assert.equal(channelEpgOffsetMinutes('Canal+2'), 120);
+  assert.equal(channelEpgOffsetMinutes('Canal+'), 0);
   assert.equal(channelEpgOffsetMinutes('Канал 2'), 0);
   assert.equal(channelEpgOffsetMinutes('НТВ+15'), 0);
   assert.equal(channelEpgOffsetMinutes('НТВ+2 HD'), 0);
