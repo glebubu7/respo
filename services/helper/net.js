@@ -219,9 +219,13 @@ function fetchEpg(url, opts, onChunk, cb) {
           waiting = true;
           stream.pause();
           var resumed = false;
-          function resume() {
+          function resume(error) {
             if (resumed || finished) return;
             resumed = true;
+            if (error) {
+              finish(error);
+              return;
+            }
             waiting = false;
             drain();
             if (!waiting && !finished) stream.resume();
