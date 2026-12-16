@@ -101,8 +101,10 @@ service.register('ackEpg', function (message) {
   var p = message.payload || {};
   var key = String(p.transferId || '') + ':' + String(p.seq || '');
   var resume = pendingEpgAcks[key];
-  if (resume) resume();
   message.respond({ returnValue: true });
+  // Let the one-shot ack reach the app before the subscription emits another
+  // chunk; this keeps async chunk handlers strictly sequential.
+  if (resume) setImmediate(resume);
 });
 
 service.register('probe', function (message) {
