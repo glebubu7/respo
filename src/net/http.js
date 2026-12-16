@@ -128,7 +128,7 @@ export async function fetchText(url) {
  * Downloads XMLTV and optionally delivers text chunks as they arrive.
  * Without onChunk, preserves the legacy Promise<string> behaviour.
  * @param {string} url
- * @param {(chunk: string) => void} [onChunk]
+ * @param {(chunk: string) => (void|Promise<void>)} [onChunk]
  */
 export async function fetchEpg(url, onChunk) {
   if (!hasLunaBus()) {
