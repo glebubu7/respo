@@ -15,20 +15,20 @@
  *   "НТВ +2"   -> 120
  *   "НТВ+0"    -> 0
  *   "НТВ"      -> 0
- *   "1+1"      -> 0 (not a regional suffix)
+ *   "1+1"      -> 60 (any trailing +N is treated as an offset)
  *
- * Only a terminal +N marker is recognised. This avoids interpreting plus
- * signs elsewhere in channel names as a timezone marker.
+ * Any terminal +N marker is recognised, including names such as "1+1" or
+ * "Canal+2". A plus sign without a trailing number is not an offset.
  *
  * @param {string} name
  * @returns {number} offset in minutes
  */
 export function channelEpgOffsetMinutes(name) {
   const text = String(name || '').trim();
-  const match = /([^\d])\s*\+(\d{1,2})$/.exec(text);
+  const match = /\+(\d{1,2})$/.exec(text);
   if (!match) return 0;
 
-  const hours = Number(match[2]);
+  const hours = Number(match[1]);
   // Real-world broadcast zones are within this range. Ignore malformed
   // suffixes rather than shifting a channel by an accidental huge amount.
   if (!Number.isFinite(hours) || hours < 0 || hours > 14) return 0;
