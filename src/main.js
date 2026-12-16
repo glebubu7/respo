@@ -17,7 +17,7 @@ import { registerNavigation, openSection, openItem } from './ui/navigate.js';
 import { closeTopModal, confirmDialog, hasModal } from './ui/overlay.js';
 import { initLogoCache } from './cache/logoCache.js';
 import { getSettings, onSettingsChange, updateSettings } from './settings.js';
-import { catalog, loadActive } from './catalog/catalog.js';
+import { catalog, loadActive, refreshCatalogEpgMatches } from './catalog/catalog.js';
 import { refreshDueEpgSources } from './catalog/epgScheduler.js';
 import { lastWatched } from './userdata.js';
 
@@ -138,7 +138,7 @@ async function start() {
   await applyLogoSettings();
   await loadActive();
   // Show cached channel data first; guide refresh continues independently.
-  refreshDueEpgSources().catch(() => {});
+  refreshDueEpgSources().then(() => refreshCatalogEpgMatches()).catch(() => {});
   openSection('live');
 
   if (!getSettings().noticeSeen) {
