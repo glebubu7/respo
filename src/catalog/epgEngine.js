@@ -169,13 +169,13 @@ export async function refreshEpgSource(sourceOrId) {
 
   async function flushPending(force) {
     while (channels.length >= BATCH_SIZE || (force && channels.length)) {
-      const batch = channels.splice(0, force ? BATCH_SIZE : BATCH_SIZE);
+      const batch = channels.splice(0, BATCH_SIZE);
       if (!await putBatch('epgChannels', batch)) {
         throw new Error('Could not save EPG channel data.');
       }
     }
     while (programmes.length >= BATCH_SIZE || (force && programmes.length)) {
-      const batch = programmes.splice(0, force ? BATCH_SIZE : BATCH_SIZE);
+      const batch = programmes.splice(0, BATCH_SIZE);
       if (!await putBatch('epg', batch)) {
         throw new Error('Could not save EPG programme data.');
       }
