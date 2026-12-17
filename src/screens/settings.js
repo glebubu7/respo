@@ -23,7 +23,7 @@ import {
 import { formatBytes, plural } from '../util/format.js';
 import { openSection } from '../ui/navigate.js';
 import {
-  KOFI, PROJECT, UPSTREAM, aboutContent,
+  PROJECT, UPSTREAM, aboutContent,
 } from './about.js';
 import { showLink } from '../ui/linkDialog.js';
 import { getEpgChannelList, getEpgStatus, refreshEpgSource, removeEpgSourceData } from '../catalog/epgEngine.js';
