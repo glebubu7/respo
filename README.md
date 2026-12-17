@@ -1,16 +1,16 @@
-<p align="center"><img src="assets/icons/largeIcon.png" width="128" alt="Prosper LG TV icon: a television with a play mark"></p>
+<p align="center"><img src="assets/icons/largeIcon.png" width="128" alt="Respos icon: a television with a play mark"></p>
 
-# Prosper LG TV
+# Respos
 
 An IPTV player for LG webOS TVs. It plays the M3U playlists you add, is built for the remote, and is careful with the TV's small storage.
 
 If you enjoy it, please consider [buying me a Ko-fi](https://ko-fi.com/pustal).
 
 > [!IMPORTANT]
-> **Prosper LG TV is a webOS adaptation of [ProsperoTV](https://github.com/blackbearreloaded/ProsperoTV)** by [blackbearreloaded](https://github.com/blackbearreloaded), a native IPTV client for PlayStation 5 homebrew. Prosper LG TV follows ProsperoTV's design and behaviour: the offline-first catalog, the filters, favourites and recent channels, falling back to a channel's other streams, and explaining why a channel won't play. It rebuilds all of that for the TV's web runtime. ProsperoTV's PS5-specific work (its own demuxer, hardware decoder and renderer) isn't needed on webOS, where the TV's media pipeline plays the streams. Prosper LG TV is an independent project and is not affiliated with or endorsed by ProsperoTV's authors. Both projects are GPL-3.0-or-later.
+> **Respos is a webOS adaptation of [ProsperoTV](https://github.com/blackbearreloaded/ProsperoTV)** by [blackbearreloaded](https://github.com/blackbearreloaded), a native IPTV client for PlayStation 5 homebrew. Respos follows ProsperoTV's design and behaviour: the offline-first catalog, the filters, favourites and recent channels, falling back to a channel's other streams, and explaining why a channel won't play. It rebuilds all of that for the TV's web runtime. ProsperoTV's PS5-specific work (its own demuxer, hardware decoder and renderer) isn't needed on webOS, where the TV's media pipeline plays the streams. Respos is an independent project and is not affiliated with or endorsed by ProsperoTV's authors. Both projects are GPL-3.0-or-later.
 
 > [!NOTE]
-> **Prosper LG TV is a player only.** It doesn't host, provide or re-stream any channels, and it comes with no playlist: you add the M3U playlists you want to watch. Only add playlists you are entitled to watch, for example one from your TV or internet provider. See [Content and legal notes](#content-and-legal-notes).
+> **Respos is a player only.** It doesn't host, provide or re-stream any channels, and it comes with no playlist: you add the M3U playlists you want to watch. Only add playlists you are entitled to watch, for example one from your TV or internet provider. See [Content and legal notes](#content-and-legal-notes).
 
 ## Screenshots
 
@@ -20,7 +20,7 @@ If you enjoy it, please consider [buying me a Ko-fi](https://ko-fi.com/pustal).
 | **Player, with the menu and statistics** | **Settings and storage** |
 | <img src="docs/screenshots/player-menu.png" alt="Player, with the menu and statistics"> | <img src="docs/screenshots/settings.png" alt="Settings and storage"> |
 
-<sub>Shown with a demo playlist of fictional channels; Prosper LG TV comes with no channels.</sub>
+<sub>Shown with a demo playlist of fictional channels; Respos comes with no channels.</sub>
 
 ## Features
 
@@ -57,7 +57,7 @@ In a desktop browser: Escape or Backspace = Back, PageUp/PageDown = CH+/CH-, and
 
 ## What was ported, and what wasn't
 
-| ProsperoTV (PS5) | Prosper LG TV (webOS) |
+| ProsperoTV (PS5) | Respos (webOS) |
 | --- | --- |
 | Native C++ app, RmlUi/OpenGL interface | HTML/CSS/JS app, no framework, transpiled for Chromium 53 (webOS 4) |
 | Own MPEG-TS demuxer, HLS client, PS5 hardware decode | The TV's `<video>` pipeline (HLS, MPEG-TS, DASH; hardware H.264/HEVC, and VP9/AV1 on newer TVs) |
@@ -74,13 +74,13 @@ In a desktop browser: Escape or Backspace = Back, PageUp/PageDown = CH+/CH-, and
 
 ## Storage
 
-LG TVs share a few GB of storage among all apps, so Prosper LG TV keeps what it stores small, bounded and visible. **Settings → Storage** lists everything it stores and can delete any of it.
+LG TVs share a few GB of storage among all apps, so Respos keeps what it stores small, bounded and visible. **Settings → Storage** lists everything it stores and can delete any of it.
 
 | What | Where | Size | Clear it from |
 | --- | --- | --- | --- |
 | Channel lists (the last good list per source) | IndexedDB | ~3 MB for a 10,000-channel list | Settings → Storage → Stored channel lists, or per source in Sources |
 | Channel logos, shrunk to ~200 px and re-encoded (a few KB each) | IndexedDB | Hard limit: 0 / 5 / **10** / 25 MB; least recently used are deleted first | Settings → Storage → Stored logos |
-| Settings, sources, favourites, recent, failed channels | localStorage | A few KB to tens of KB (capped lists) | Settings → Storage → Watch history / Reset Prosper LG TV |
+| Settings, sources, favourites, recent, failed channels | localStorage | A few KB to tens of KB (capped lists) | Settings → Storage → Watch history / Reset Respos |
 | Video | Never stored | — | — |
 
 Details (see [`src/cache/logoCache.js`](src/cache/logoCache.js) and [`src/catalog/catalog.js`](src/catalog/catalog.js)):
@@ -90,16 +90,16 @@ Details (see [`src/cache/logoCache.js`](src/cache/logoCache.js) and [`src/catalo
 - A logo's "last used" time is rewritten at most every few hours, to spare the TV's flash.
 - Turning **Channel logos** off downloads and stores no logos at all. A limit of 0 keeps logos in memory only.
 - Playlists are capped at 40 MB and 60,000 channels so a wrong address can't exhaust the TV's memory.
-- **Reset Prosper LG TV** deletes everything and starts as if newly installed.
+- **Reset Respos** deletes everything and starts as if newly installed.
 
 ## Content and legal notes
 
-- **No content is hosted, provided or linked.** Prosper LG TV is a player. It ships with no playlist and no channel addresses; everything it plays comes from playlists the user adds.
+- **No content is hosted, provided or linked.** Respos is a player. It ships with no playlist and no channel addresses; everything it plays comes from playlists the user adds.
 - **Your own playlists are your responsibility.** When you add one, the app asks you to confirm that you are entitled to watch its channels (for example, a playlist from your TV or internet provider).
 - **No DRM circumvention.** DRM-protected entries (`#KODIPROP` licence entries, and HLS SAMPLE-AES/FairPlay/Widevine/PlayReady key formats) are skipped or reported as unsupported. ProsperoTV takes the same stance.
 - **Left out on purpose:** Xtream Codes and MAC-address portals. They are commonly used by resellers whose rights to the channels are unclear, and MAC portals work by presenting a set-top box's identity. Legitimate providers that offer an M3U address work through playlist sources.
-- **No impersonation.** ProsperoTV offers user-agent presets that mimic other players. Prosper LG TV doesn't: the TV's player uses the TV's own identity, and the helper service identifies itself as Prosper LG TV or uses the TV's user agent.
-- **Trademarks.** Channel names and logos are shown only to identify channels and belong to their owners. LG and webOS are trademarks of LG Electronics; PlayStation is a trademark of Sony Interactive Entertainment. Prosper LG TV is not affiliated with either, nor with ProsperoTV.
+- **No impersonation.** ProsperoTV offers user-agent presets that mimic other players. Respos doesn't: the TV's player uses the TV's own identity, and the helper service identifies itself as Respos or uses the TV's user agent.
+- **Trademarks.** Channel names and logos are shown only to identify channels and belong to their owners. LG and webOS are trademarks of LG Electronics; PlayStation is a trademark of Sony Interactive Entertainment. Respos is not affiliated with either, nor with ProsperoTV.
 - Nothing about you is collected or sent anywhere. The only network requests go to the playlist addresses, the logo addresses in them, and the streams you play.
 
 ## Requirements
@@ -185,7 +185,7 @@ tests/                       parser and model tests
 
 ## Credits
 
-- [ProsperoTV](https://github.com/blackbearreloaded/ProsperoTV) by blackbearreloaded: the app this one adapts. Its feature set, catalog rules (quality buckets, geo-blocked/part-time markers, merged feeds), browsing model and failure reporting are the basis of Prosper LG TV. ProsperoTV is GPL-3.0-or-later.
+- [ProsperoTV](https://github.com/blackbearreloaded/ProsperoTV) by blackbearreloaded: the app this one adapts. Its feature set, catalog rules (quality buckets, geo-blocked/part-time markers, merged feeds), browsing model and failure reporting are the basis of Respos. ProsperoTV is GPL-3.0-or-later.
 - [Stash for webOS](https://github.com/pustal/StashWebOS): the spatial navigation, screen router, dialogs and bounded-cache approach come from the same author's earlier webOS app.
 - [Barlow and Barlow Condensed](https://github.com/jpt/barlow), © The Barlow Project Authors, SIL Open Font License 1.1 (via [Fontsource](https://fontsource.org)).
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), for the QR codes in Settings → About.
@@ -194,7 +194,7 @@ See [NOTICE.md](NOTICE.md) for details.
 
 ## Licence
 
-Prosper LG TV uses the same licence as ProsperoTV: the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE), which is the same file ProsperoTV ships.
+Respos uses the same licence as ProsperoTV: the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE), which is the same file ProsperoTV ships.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
