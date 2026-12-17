@@ -505,7 +505,7 @@ export class PlayerScreen extends Screen {
           this.closeControls();
           this.showBanner();
         },
-      }, [icon(fav ? 'heartFilled' : 'heart'), fav ? 'Remove favourite' : 'Favourite']),
+      }, [icon(fav ? 'heartFilled' : 'heart'), fav ? 'Убрать из избранного' : 'В избранное']),
     ];
     if (ch.s.length > 1) {
       buttons.push(h('div', {
