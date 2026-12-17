@@ -10,7 +10,6 @@ import { openModal } from '../ui/overlay.js';
 export const UPSTREAM = 'https://github.com/blackbearreloaded/ProsperoTV';
 export const PROJECT = 'https://github.com/glebubu7/respos';
 /** Where people can support the app's author. */
-export const KOFI = 'https://ko-fi.com/pustal';
 
 /** Body of the About dialog. */
 export function aboutContent() {
