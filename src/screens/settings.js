@@ -10,7 +10,7 @@ import {
   getSettings, resetSettings, updateSettings,
 } from '../settings.js';
 import {
-  catalog, catalogBytes, catalogCount, clearCatalogs, refresh, refreshCatalogEpgMatches,
+  catalog, catalogBytes, catalogCount, clearCatalogs, deleteCatalog, loadActive, refresh, refreshCatalogEpgMatches, reloadActive,
 } from '../catalog/catalog.js';
 import { activeSource, addSource, listSources, normaliseUrl, removeSource, resetSources, setActiveSource, updateSource } from '../catalog/sources.js';
 import {
