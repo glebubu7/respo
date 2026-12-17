@@ -261,7 +261,10 @@ function fetchEpg(url, opts, onChunk, cb) {
       });
     }
 
-    source.once('data', function (first) {
+    var prefix = [];
+    var prefixLength = 0;
+
+    function startStream(first, sourceEnded) {
       if (finished || decided) return;
       decided = true;
       source.pause();
@@ -272,13 +275,33 @@ function fetchEpg(url, opts, onChunk, cb) {
 
       consume(output);
       pass.write(first);
-      source.pipe(pass);
-    });
+      if (sourceEnded) pass.end();
+      else source.pipe(pass);
+    }
+
+    function inspectPrefix(data) {
+      if (finished || decided) return;
+      prefix.push(data);
+      prefixLength += data.length;
+      if (prefixLength < 2) return;
+
+      source.pause();
+      source.removeListener('data', inspectPrefix);
+      startStream(Buffer.concat(prefix, prefixLength), false);
+      prefix = [];
+    }
+
+    source.on('data', inspectPrefix);
 
     source.on('end', function () {
-      if (!decided && !finished) {
+      if (finished || decided) return;
+      source.removeListener('data', inspectPrefix);
+      if (!prefixLength) {
         finish(netError('http', 'The server sent an empty file.'));
+        return;
       }
+      startStream(Buffer.concat(prefix, prefixLength), true);
+      prefix = [];
     });
 
     source.on('error', function (e) {
