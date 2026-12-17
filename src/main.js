@@ -160,3 +160,23 @@ async function start() {
 }
 
 start();
+
+// webOS can suspend and resume an app without recreating its WebView.
+// Re-read persisted state when it becomes visible so changes appear without
+// restarting the television or the app.
+let resumeRefresh = null;
+async function refreshAfterResume() {
+  if (document.visibilityState === 'hidden' || resumeRefresh) return;
+  resumeRefresh = (async () => {
+    try {
+      await loadActive();
+      await refreshDueEpgSources();
+      await refreshCatalogEpgMatches();
+    } catch (error) {
+      console.warn('Could not refresh Respos after resume', error);
+    }
+  })();
+  try { await resumeRefresh; } finally { resumeRefresh = null; }
+}
+document.addEventListener('visibilitychange', refreshAfterResume);
+window.addEventListener('pageshow', refreshAfterResume);
