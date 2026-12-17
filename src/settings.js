@@ -5,7 +5,7 @@
  * data (channel lists, logos) never goes in localStorage — see store/db.js.
  */
 
-const STORAGE_KEY = 'prosperlgtv.settings.v1';
+const STORAGE_KEY = 'respos.settings.v1';
 
 /** When the channel list refreshes by itself. */
 export const REFRESH_POLICIES = {
