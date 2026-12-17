@@ -1,5 +1,5 @@
 /**
- * Settings: channel list behaviour, what to hide, playback, storage (with
+ * Настройки: channel list behaviour, what to hide, playback, storage (with
  * sizes and Clear buttons for everything Respos stores), and About.
  */
 import { h } from '../util/dom.js';
@@ -7,18 +7,18 @@ import { Screen } from '../ui/router.js';
 import { focus } from '../nav/focus.js';
 import {
   LOGO_BUDGETS_MB, REFRESH_POLICIES, START_MODES, TUNE_TIMEOUTS,
-  getSettings, resetSettings, updateSettings,
+  getНастройки, resetНастройки, updateНастройки,
 } from '../settings.js';
 import {
   catalog, catalogBytes, catalogCount, clearCatalogs, refresh, refreshCatalogEpgMatches,
 } from '../catalog/catalog.js';
-import { activeSource, addSource, listSources, normaliseUrl, removeSource, resetSources, setActiveSource, updateSource } from '../catalog/sources.js';
+import { activeSource, addSource, listИсточники, normaliseUrl, removeSource, resetИсточники, setActiveSource, updateSource } from '../catalog/sources.js';
 import {
-  clearFailed, clearRecent, failedCount, favouriteCount, forgetSource, recentCount, resetUserData,
+  clearFailed, clearНедавно просмотренные, failedCount, favouriteCount, forgetSource, recentCount, resetUserData,
 } from '../userdata.js';
 import { clearLogoCache, logoStats } from '../cache/logoCache.js';
 import {
-  chooseOption, confirmDialog, openModal, pickBySearch, promptText, toast,
+  chooseOption, confirmDialog, openModal, pickByПоиск, promptText, toast,
 } from '../ui/overlay.js';
 import { formatBytes, plural } from '../util/format.js';
 import { openSection } from '../ui/navigate.js';
@@ -27,20 +27,20 @@ import {
 } from './about.js';
 import { showLink } from '../ui/linkDialog.js';
 import { getEpgChannelList, getEpgStatus, refreshEpgSource, removeEpgSourceData } from '../catalog/epgEngine.js';
-import { addEpgSource, listEpgSources, setEpgSourceEnabled, removeEpgSource, resetEpgSources } from '../catalog/epgSources.js';
-import { refreshAllEpgSources } from '../catalog/epgScheduler.js';
+import { addEpgSource, listEpgИсточники, setEpgSourceEnabled, removeEpgSource, resetEpgИсточники } from '../catalog/epgИсточники.js';
+import { refreshAllEpgИсточники } from '../catalog/epgScheduler.js';
 import { lunaCall } from '../net/luna.js';
 import qrcode from 'qrcode-generator';
 import { getEpgMappings, setEpgMapping, removeEpgMapping, resetEpgMappings } from '../catalog/epgMatch.js';
 
-export class SettingsScreen extends Screen {
+export class НастройкиScreen extends Screen {
   constructor() {
     super();
     this.section = 'settings';
     this.el.className = 'screen list-screen no-scroll';
     this.listEl = h('div', { class: 'settings-list scroll-y nav-group' });
     this.el.appendChild(h('header', { class: 'page-header' }, [
-      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Settings')]),
+      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Настройки')]),
     ]));
     this.el.appendChild(this.listEl);
   }
@@ -66,22 +66,22 @@ export class SettingsScreen extends Screen {
 
   /** An on/off row for a boolean setting. */
   toggle(key, label, hint) {
-    const on = !!getSettings()[key];
+    const on = !!getНастройки()[key];
     return this.row(key, label, on ? 'On' : 'Off', () => {
-      updateSettings({ [key]: !getSettings()[key] });
+      updateНастройки({ [key]: !getНастройки()[key] });
       this.render();
     }, hint);
   }
 
   /** A row that picks one of several values. */
   picker(key, label, options, hint) {
-    const current = getSettings()[key];
+    const current = getНастройки()[key];
     const opt = options.find((o) => o.value === current);
     return this.row(key, label, opt ? opt.label : String(current), async () => {
       const v = await chooseOption({ title: label, options, selected: current });
       if (v === undefined) return;
-      // main.js applies cache-related changes (onSettingsChange).
-      updateSettings({ [key]: v });
+      // main.js applies cache-related changes (onНастройкиChange).
+      updateНастройки({ [key]: v });
       setTimeout(() => this.render(), 50);
     }, hint);
   }
@@ -114,7 +114,7 @@ export class SettingsScreen extends Screen {
   }
 
   /** Manage one configured source without disturbing other playlists/sources. */
-  async manageEpgSources() {
+  async manageEpgИсточники() {
     const statuses = await getEpgStatus();
     if (!statuses.length) {
       toast('Источников EPG пока нет');
@@ -189,14 +189,14 @@ export class SettingsScreen extends Screen {
     this.render();
   }
 
-  /** Search and edit one explicit M3U → XMLTV channel mapping. */
+  /** Поиск and edit one explicit M3U → XMLTV channel mapping. */
   async editEpgMapping() {
     if (!catalog.channels.length) {
       toast('Сначала загрузите M3U-плейлист', 'error');
       return;
     }
     const channels = catalog.channels.slice();
-    const selectedKey = await pickBySearch({
+    const selectedKey = await pickByПоиск({
       title: 'Выберите канал из плейлиста',
       search: async (query) => {
         const q = query.toLowerCase();
@@ -240,15 +240,15 @@ export class SettingsScreen extends Screen {
       }
     }
 
-    let epgChannels;
+    let epgКаналы;
     try {
-      epgChannels = await getEpgChannelList();
+      epgКаналы = await getEpgChannelList();
     } catch (error) {
       toast('Не удалось прочитать список XMLTV: ' + (error.message || error), 'error');
       return;
     }
     const unique = new Map();
-    epgChannels.forEach((item) => {
+    epgКаналы.forEach((item) => {
       if (!item || !item.channelId) return;
       let entry = unique.get(item.channelId);
       if (!entry) {
@@ -266,7 +266,7 @@ export class SettingsScreen extends Screen {
       return;
     }
 
-    const selectedEpg = await pickBySearch({
+    const selectedEpg = await pickByПоиск({
       title: 'Найдите канал в XMLTV',
       search: async (query) => {
         const q = query.toLowerCase();
@@ -343,30 +343,30 @@ export class SettingsScreen extends Screen {
     close = openModal(panel, { onDismiss: stop });
 
     const publish = () => lunaCall('publishSetupState', {
-      sources: listSources(),
+      sources: listИсточники(),
       active: activeSource() ? activeSource().id : '',
-      epgSources: listEpgSources(),
+      epgИсточники: listEpgИсточники(),
     }, 10000);
 
     const applyAction = async (action) => {
-      if (action.type === 'addPlaylist') {
+      if (action.type === 'addСмотретьlist') {
         const source = addSource(action.name, normaliseUrl(action.url));
         if (activeSource() && activeSource().id === source.id) {
           await reloadActive();
           await refresh(source.id);
         }
-      } else if (action.type === 'updatePlaylist') {
-        const existing = listSources().find((item) => item.id === action.id);
+      } else if (action.type === 'updateСмотретьlist') {
+        const existing = listИсточники().find((item) => item.id === action.id);
         if (!existing) throw new Error('Плейлист уже удалён.');
         updateSource(action.id, { name: action.name, url: normaliseUrl(action.url) });
         if (activeSource() && activeSource().id === action.id) await refresh(action.id);
-      } else if (action.type === 'removePlaylist') {
+      } else if (action.type === 'removeСмотретьlist') {
         const current = activeSource();
         removeSource(action.id);
         forgetSource(action.id);
         await deleteCatalog(action.id);
         if (current && current.id === action.id) await reloadActive();
-      } else if (action.type === 'setActivePlaylist') {
+      } else if (action.type === 'setActiveСмотретьlist') {
         setActiveSource(action.id);
         await reloadActive();
       } else if (action.type === 'addEpg') {
@@ -421,7 +421,7 @@ export class SettingsScreen extends Screen {
     const focused = this.listEl.querySelector('.focused');
     const focusedId = focused ? focused.dataset.id : null;
     const scroll = this.listEl.scrollTop;
-    const s = getSettings();
+    const s = getНастройки();
     const logos = logoStats();
     const items = [];
     const section = (title) => items.push(h('h2', { class: 'settings-section' }, title));
@@ -434,12 +434,12 @@ export class SettingsScreen extends Screen {
     items.push(this.picker('refresh', 'Update the list', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
     items.push(this.row('refreshNow', 'Update now', catalog.source ? catalog.source.name : '', async () => {
       if (!catalog.source) return;
-      toast('Updating…');
+      toast('Обновление…');
       try {
         const r = await refresh(catalog.source.id);
         toast(`Channel list updated: ${plural(r.count)}`);
       } catch (e) {
-        toast(`Couldn’t update: ${e.message}`, 'error');
+        toast(`Не удалось обновить: ${e.message}`, 'error');
       }
       this.render();
     }));
@@ -447,8 +447,8 @@ export class SettingsScreen extends Screen {
     section('TV guide (EPG)');
     items.push(this.picker('epgRefresh', 'Update TV guide', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
     items.push(this.row('epgRefreshNow', 'Update TV guide now', 'All enabled sources', async () => {
-      toast('Updating TV guide…');
-      const results = await refreshAllEpgSources();
+      toast('Обновление TV guide…');
+      const results = await refreshAllEpgИсточники();
       await refreshCatalogEpgMatches();
       const ok = results.filter((item) => item.ok).length;
       const failed = results.length - ok;
@@ -458,17 +458,17 @@ export class SettingsScreen extends Screen {
     const epgMatchedCount = Object.keys(catalog.epgMatches || {}).length;
     items.push(this.row('epgMapping', 'Сопоставление каналов EPG', epgMatchedCount + ' / ' + catalog.channels.length, () => this.editEpgMapping(),
       'OK — настроить вручную или исправить автоматическое сопоставление'));
-    items.push(this.row('epgSources', 'Источники телепрограммы', listEpgSources().length + ' · управление', () => this.manageEpgSources(),
+    items.push(this.row('epgИсточники', 'Источники телепрограммы', listEpgИсточники().length + ' · управление', () => this.manageEpgИсточники(),
       'Добавить URL XMLTV, включить, отключить, обновить или удалить источник'));
     items.push(this.row('epgAddSource', 'Добавить источник EPG', 'XMLTV URL', () => this.addManualEpgSource()));
 
     section('Hide channels');
     items.push(this.toggle('hideGeo', 'Geo-blocked channels', 'Listed as only available in some countries'));
     items.push(this.toggle('hidePartTime', 'Part-time channels', 'Listed as not on air 24/7'));
-    items.push(this.toggle('hideHeaders', 'Channels needing special headers', 'Their streams ask for request headers the TV’s player can’t send'));
-    items.push(this.toggle('hideFailed', 'Channels that didn’t play last time', `${plural(failedCount())} marked`));
+    items.push(this.toggle('hideHeaders', 'Каналы needing special headers', 'Their streams ask for request headers the TV’s player can’t send'));
+    items.push(this.toggle('hideFailed', 'Каналы that didn’t play last time', `${plural(failedCount())} marked`));
 
-    section('Playback');
+    section('Смотретьback');
     items.push(this.picker('tuneTimeout', 'Give up on a stream after', TUNE_TIMEOUTS.map((n) => ({ label: `${n} seconds`, value: n }))));
     items.push(this.picker('startWith', 'At launch, open', Object.keys(START_MODES).map((k) => ({ label: START_MODES[k], value: k }))));
 
@@ -495,7 +495,7 @@ export class SettingsScreen extends Screen {
       this.render();
     }, 'OK to delete'));
     items.push(this.row('recent', 'Watch history', plural(recentCount()), async () => {
-      clearRecent();
+      clearНедавно просмотренные();
       clearFailed();
       toast('Watch history cleared');
       this.render();
@@ -510,13 +510,13 @@ export class SettingsScreen extends Screen {
       if (!ok) return;
       await clearCatalogs();
       await clearLogoCache();
-      const epgSources = await getEpgStatus();
-      await Promise.all(epgSources.map((source) => removeEpgSourceData(source.id)));
-      resetEpgSources();
+      const epgИсточники = await getEpgStatus();
+      await Promise.all(epgИсточники.map((source) => removeEpgSourceData(source.id)));
+      resetEpgИсточники();
       resetEpgMappings();
       resetUserData();
-      resetSources();
-      resetSettings();
+      resetИсточники();
+      resetНастройки();
       window.location.reload();
     }, 'Erases everything Respos stores'));
 
@@ -526,7 +526,7 @@ export class SettingsScreen extends Screen {
       const panel = h('div', { class: 'dialog-panel about-panel' }, [
         aboutContent(),
         h('div', { class: 'dialog-actions' }, [
-          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Close'),
+          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Закрыть'),
         ]),
       ]);
       close = openModal(panel);
@@ -539,7 +539,7 @@ export class SettingsScreen extends Screen {
     })));
     items.push(this.row('upstream', 'ProsperoTV, the original', 'github.com/blackbearreloaded', () => showLink({
       title: 'ProsperoTV',
-      text: 'The PlayStation 5 IPTV client by blackbearreloaded that Respos is adapted from.',
+      text: 'The СмотретьStation 5 IPTV client by blackbearreloaded that Respos is adapted from.',
       url: UPSTREAM,
     })));
 
