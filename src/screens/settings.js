@@ -1,6 +1,6 @@
 /**
  * Settings: channel list behaviour, what to hide, playback, storage (with
- * sizes and Clear buttons for everything Prosper LG TV stores), and About.
+ * sizes and Clear buttons for everything Respos stores), and About.
  */
 import { h } from '../util/dom.js';
 import { Screen } from '../ui/router.js';
@@ -473,7 +473,7 @@ export class SettingsScreen extends Screen {
     items.push(this.picker('startWith', 'At launch, open', Object.keys(START_MODES).map((k) => ({ label: START_MODES[k], value: k }))));
 
     section('Storage');
-    items.push(h('p', { class: 'settings-note' }, 'Everything Prosper LG TV keeps on the TV is listed here. Video is never stored.'));
+    items.push(h('p', { class: 'settings-note' }, 'Everything Respos keeps on the TV is listed here. Video is never stored.'));
     items.push(this.row('catalogs', 'Stored channel lists', `${formatBytes(catalogBytes())} · ${plural(catalogCount(), 'list')}`, async () => {
       const ok = await confirmDialog({
         title: 'Delete stored channel lists?',
@@ -500,7 +500,7 @@ export class SettingsScreen extends Screen {
       toast('Watch history cleared');
       this.render();
     }, 'OK to clear recent channels and failed-channel marks'));
-    items.push(this.row('reset', 'Reset Prosper LG TV', `${plural(favouriteCount(), 'favourite')}`, async () => {
+    items.push(this.row('reset', 'Reset Respos', `${plural(favouriteCount(), 'favourite')}`, async () => {
       const ok = await confirmDialog({
         title: 'Reset everything?',
         message: 'Deletes all stored lists and logos, your playlists, favourites, history and settings. The app starts as if newly installed.',
@@ -518,10 +518,10 @@ export class SettingsScreen extends Screen {
       resetSources();
       resetSettings();
       window.location.reload();
-    }, 'Erases everything Prosper LG TV stores'));
+    }, 'Erases everything Respos stores'));
 
     section('About');
-    items.push(this.row('about', 'About Prosper LG TV', `Version ${__APP_VERSION__}`, () => {
+    items.push(this.row('about', 'About Respos', `Version ${__APP_VERSION__}`, () => {
       let close = null;
       const panel = h('div', { class: 'dialog-panel about-panel' }, [
         aboutContent(),
@@ -533,13 +533,13 @@ export class SettingsScreen extends Screen {
     }, 'Credits, licence and where channels come from'));
     // Links open a QR code (and, on the TV, the browser): see ui/linkDialog.js.
     items.push(this.row('github', 'Source code on GitHub', 'github.com/pustal/ProsperLGTV', () => showLink({
-      title: 'Prosper LG TV on GitHub',
+      title: 'Respos on GitHub',
       text: 'Source code, releases and issues.',
       url: PROJECT,
     })));
     items.push(this.row('upstream', 'ProsperoTV, the original', 'github.com/blackbearreloaded', () => showLink({
       title: 'ProsperoTV',
-      text: 'The PlayStation 5 IPTV client by blackbearreloaded that Prosper LG TV is adapted from.',
+      text: 'The PlayStation 5 IPTV client by blackbearreloaded that Respos is adapted from.',
       url: UPSTREAM,
     })));
     items.push(this.row('kofi', 'Please consider buying me a Ko-fi', 'ko-fi.com/pustal', () => showLink({
