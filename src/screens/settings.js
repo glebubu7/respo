@@ -386,7 +386,7 @@ export class SettingsScreen extends Screen {
     };
 
     const poll = async () => {
-      if (polling || stopped) return;
+      if (polling) return;
       polling = true;
       try {
         const result = await lunaCall('takeSetupActions', {}, 10000);
