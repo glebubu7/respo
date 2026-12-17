@@ -1,6 +1,6 @@
 /**
- * Channel screens: Live TV (the whole list, with category chips and
- * filters), Favourites and Recent. All three are a header plus a
+ * Channel screens: Телеканалы (the whole list, with category chips and
+ * filters), Избранное and Недавно просмотренные. All three are a header plus a
  * virtualised ChannelGrid.
  */
 import { h, icon } from '../util/dom.js';
@@ -10,22 +10,22 @@ import { focus, focusFirst } from '../nav/focus.js';
 import { colorOf } from '../util/keys.js';
 import { applyFilter } from '../catalog/model.js';
 import { catalog, onCatalogChange, refresh } from '../catalog/catalog.js';
-import { getSettings, onSettingsChange } from '../settings.js';
+import { getНастройки, onНастройкиChange } from '../settings.js';
 import {
-  clearRecent, failedKeys, favouritesOf, onUserDataChange, recentOf,
+  clearНедавно просмотренные, failedKeys, favouritesOf, onUserDataChange, recentOf,
 } from '../userdata.js';
 import {
-  channelOptions, isFav, lastPlayed, playChannel, toggleFav,
+  channelOptions, isFav, lastСмотретьed, playChannel, toggleFav,
 } from '../ui/channelActions.js';
 import { filterSummary, openFilterPanel } from '../ui/filterPanel.js';
 import { confirmDialog, hasModal, toast } from '../ui/overlay.js';
 import { openSection } from '../ui/navigate.js';
 
-/** Live TV filters, kept for the session so coming back restores them. */
+/** Телеканалы filters, kept for the session so coming back restores them. */
 const liveFilter = {
   category: '', country: '', language: '', quality: '',
 };
-/** Most categories shown as chips; the rest are in the Filters panel. */
+/** Most categories shown as chips; the rest are in the Фильтры panel. */
 const MAX_CHIPS = 14;
 
 const TITLES = { live: 'Телеканалы', favourites: 'Избранное', recent: 'Недавно просмотренные' };
@@ -35,7 +35,7 @@ function countText(n) {
   return `${n.toLocaleString()} channel${n === 1 ? '' : 's'}`;
 }
 
-export class ChannelsScreen extends Screen {
+export class КаналыScreen extends Screen {
   /** @param {'live'|'favourites'|'recent'} mode */
   constructor(mode) {
     super();
@@ -53,10 +53,10 @@ export class ChannelsScreen extends Screen {
     this.hintEl = h('div', { class: 'hint-bar' });
 
     this.grid = new ChannelGrid({
-      onPlay: (list, i) => playChannel(list, i),
+      onСмотреть: (list, i) => playChannel(list, i),
       onOptions: (ch, i) => channelOptions(ch, this.grid.items, i),
-      onFavourite: (ch) => toggleFav(ch),
-      isFavourite: (ch) => isFav(ch),
+      onВ избранное: (ch) => toggleFav(ch),
+      isВ избранное: (ch) => isFav(ch),
       empty: this.emptyMessage(),
     });
 
@@ -78,9 +78,9 @@ export class ChannelsScreen extends Screen {
 
   /** What the grid shows when there is nothing to list. */
   emptyMessage() {
-    if (this.mode === 'favourites') return 'No favourites yet. Highlight a channel and press the Green button (or hold OK) to add it.';
-    if (this.mode === 'recent') return 'Channels you watch will appear here.';
-    return 'No channels match these filters.';
+    if (this.mode === 'favourites') return 'Пока нет избранного. Выберите канал и нажмите зелёную кнопку (или удерживайте OK), чтобы добавить его.';
+    if (this.mode === 'recent') return 'Каналы you watch will appear here.';
+    return 'Нет каналов, соответствующих фильтрам.';
   }
 
   mount() {
@@ -91,7 +91,7 @@ export class ChannelsScreen extends Screen {
       if (this.isTop()) this.reload(true);
       else this.dirty = true;
     }));
-    this.unsubs.push(onSettingsChange((next, prev) => {
+    this.unsubs.push(onНастройкиChange((next, prev) => {
       const keys = ['hideGeo', 'hidePartTime', 'hideHeaders', 'hideFailed'];
       if (keys.some((k) => next[k] !== prev[k])) this.reload(true);
     }));
@@ -102,16 +102,16 @@ export class ChannelsScreen extends Screen {
   }
 
   onShow() {
-    // Favourites/recent may have changed while the player was open, and the
+    // Избранное/recent may have changed while the player was open, and the
     // list may have been updated in the background.
     if (this.mode !== 'live' || this.dirty) this.reload(true);
     else this.grid.refresh();
     this.dirty = false;
     // After zapping in the player, land on the channel that was on screen.
-    if (lastPlayed.key) {
-      const i = this.grid.items.findIndex((ch) => ch.k === lastPlayed.key);
+    if (lastСмотретьed.key) {
+      const i = this.grid.items.findIndex((ch) => ch.k === lastСмотретьed.key);
       if (i >= 0) this.grid.focusIndex(i);
-      lastPlayed.key = '';
+      lastСмотретьed.key = '';
     }
   }
 
@@ -125,33 +125,33 @@ export class ChannelsScreen extends Screen {
     const t = this.toolbar;
     t.innerHTML = '';
     if (this.mode === 'live') {
-      t.appendChild(h('div', { class: 'button focusable', onSelect: () => this.openFilters() }, [icon('filter'), 'Filters']));
+      t.appendChild(h('div', { class: 'button focusable', onSelect: () => this.openФильтры() }, [icon('filter'), 'Фильтры']));
       t.appendChild(h('div', {
         class: 'button ghost focusable',
         onSelect: () => this.refreshNow(),
-      }, [icon('refresh'), 'Update list']));
+      }, [icon('refresh'), 'Обновить список']));
     } else if (this.mode === 'recent') {
       t.appendChild(h('div', {
         class: 'button ghost focusable',
         onSelect: async () => {
           const ok = await confirmDialog({
-            title: 'Clear watch history?', confirm: 'Clear', safe: true,
+            title: 'Очистить историю просмотров?', confirm: 'Clear', safe: true,
           });
-          if (ok) clearRecent();
+          if (ok) clearНедавно просмотренные();
         },
-      }, 'Clear history'));
+      }, 'Очистить историю'));
     }
   }
 
   buildHints() {
     const parts = [
-      ['ok', 'Play'],
-      ['ok', 'Hold for options'],
-      ['green', this.mode === 'favourites' ? 'Remove favourite' : 'Favourite'],
+      ['ok', 'Смотреть'],
+      ['ok', 'Удерживайте для параметров'],
+      ['green', this.mode === 'favourites' ? 'Убрать из избранного' : 'В избранное'],
     ];
     if (this.mode === 'live') {
-      parts.push(['yellow', 'Filters']);
-      parts.push(['ch', 'Page up/down']);
+      parts.push(['yellow', 'Фильтры']);
+      parts.push(['ch', 'Переключение страниц']);
     }
     this.hintEl.innerHTML = '';
     for (const [key, label] of parts) {
@@ -159,7 +159,7 @@ export class ChannelsScreen extends Screen {
     }
   }
 
-  /** Channels this screen lists, before Live TV's filters. */
+  /** Каналы this screen lists, before Телеканалы's filters. */
   sourceList() {
     const src = catalog.source ? catalog.source.id : '';
     if (this.mode === 'favourites') return favouritesOf(src, catalog.byKey);
@@ -167,9 +167,9 @@ export class ChannelsScreen extends Screen {
     return catalog.channels;
   }
 
-  /** Builds the filter from Live TV's choices and the Settings toggles. */
+  /** Builds the filter from Телеканалы's choices and the Настройки toggles. */
   currentFilter() {
-    const s = getSettings();
+    const s = getНастройки();
     const f = {
       hideGeo: s.hideGeo,
       hidePartTime: s.hidePartTime,
@@ -189,7 +189,7 @@ export class ChannelsScreen extends Screen {
     const wasEmpty = this.grid.items.length === 0;
     const keepKey = keep && this.grid.current() ? this.grid.current().k : null;
     const base = this.sourceList();
-    // Favourites and Recent show everything the user picked, hidden or not.
+    // Избранное and Недавно просмотренные show everything the user picked, hidden or not.
     const list = this.mode === 'live' ? applyFilter(base, this.currentFilter()) : base.slice();
     this.grid.setItems(list, { keepKey });
     this.countEl.textContent = this.mode === 'live' && list.length !== base.length
@@ -207,7 +207,7 @@ export class ChannelsScreen extends Screen {
     if (hadFocus || (wasEmpty && list.length && this.isTop() && !hasModal())) this.grid.focusDefault();
   }
 
-  /** Shows "Updating…", the last error, or the empty-catalog message. */
+  /** Shows "Обновление…", the last error, or the empty-catalog message. */
   updateStatus() {
     const src = catalog.source ? catalog.source.name : '';
     // Without a playlist there is nothing to filter, update or play.
@@ -217,10 +217,10 @@ export class ChannelsScreen extends Screen {
     this.chipsRow.style.display = hasSource ? '' : 'none';
     this.countEl.style.display = hasSource ? '' : 'none';
     if (catalog.refreshing) {
-      this.statusEl.textContent = `Updating ${src}…`;
+      this.statusEl.textContent = `Обновление ${src}…`;
       this.statusEl.className = 'page-status busy';
     } else if (catalog.error) {
-      this.statusEl.textContent = `Couldn’t update: ${catalog.error}`;
+      this.statusEl.textContent = `Не удалось обновить: ${catalog.error}`;
       this.statusEl.className = 'page-status error';
     } else {
       this.statusEl.textContent = src;
@@ -231,11 +231,11 @@ export class ChannelsScreen extends Screen {
       // highlighted button survives later updates.
       if (!this.noSourceEl) {
         this.noSourceEl = h('div', { class: 'no-source' }, [
-          h('p', null, 'No playlist yet. Prosper LG TV doesn’t come with channels: add the address of an M3U playlist you are entitled to watch, for example one from your TV or internet provider.'),
+          h('p', null, 'Плейлист ещё не добавлен. В Respos нет готовых каналов: добавьте адрес M3U-плейлиста вашего ТВ- или интернет-провайдера.'),
           h('div', {
             class: 'button primary focusable', 'data-autofocus': true,
             onSelect: () => openSection('sources'),
-          }, [icon('plus'), 'Add a playlist']),
+          }, [icon('plus'), 'Добавить плейлист']),
         ]);
       }
       if (this.grid.opts.empty !== this.noSourceEl) {
@@ -245,7 +245,7 @@ export class ChannelsScreen extends Screen {
     } else if (this.mode === 'live' && catalog.state === 'empty') {
       this.grid.opts.empty = catalog.refreshing
         ? 'Downloading the channel list… This takes a moment the first time.'
-        : `No channel list yet. ${catalog.error ? 'Check the TV’s internet connection, then choose Update list.' : 'Choose Update list to download it.'}`;
+        : `No channel list yet. ${catalog.error ? 'Check the TV’s internet connection, then choose Обновить список.' : 'Choose Обновить список to download it.'}`;
       this.grid.updateEmpty();
     } else {
       this.grid.opts.empty = this.emptyMessage();
@@ -256,7 +256,7 @@ export class ChannelsScreen extends Screen {
   /** Category chips: "All" plus the most common categories. */
   buildChips() {
     const cats = catalog.facets.categories.slice(0, MAX_CHIPS).map((c) => c[0]);
-    // Keep a category picked in the Filters panel visible as a chip too.
+    // Keep a category picked in the Фильтры panel visible as a chip too.
     if (liveFilter.category && cats.indexOf(liveFilter.category) < 0) cats.unshift(liveFilter.category);
     const values = [''].concat(cats);
     const focusedValue = this.chipsTrack.contains(document.querySelector('.focused'))
@@ -282,7 +282,7 @@ export class ChannelsScreen extends Screen {
     this.reload(false);
   }
 
-  openFilters() {
+  openФильтры() {
     openFilterPanel(liveFilter, catalog.facets, (patch) => this.setFilter(patch));
   }
 
@@ -305,7 +305,7 @@ export class ChannelsScreen extends Screen {
     if (this.grid.handleKeyDown(e)) return true;
     const color = colorOf(e);
     if (color === 'yellow' && this.mode === 'live') {
-      this.openFilters();
+      this.openФильтры();
       return true;
     }
     return false;
@@ -322,7 +322,7 @@ export class ChannelsScreen extends Screen {
         category: '', country: '', language: '', quality: '',
       });
       this.grid.focusIndex(0);
-      toast('Filters cleared');
+      toast('Фильтры cleared');
       return true;
     }
     if (this.mode !== 'live') {
