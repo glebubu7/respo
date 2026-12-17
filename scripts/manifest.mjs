@@ -39,7 +39,6 @@ if (existsSync(generatedIpkPath) && generatedIpkPath !== ipkPath) {
   const { renameSync } = await import('node:fs');
   renameSync(generatedIpkPath, ipkPath);
 }
-const ipkPath = join(root, 'out', ipkName);
 if (!existsSync(ipkPath)) {
   console.error(`${ipkName} not found in out/. Run "npm run package" first.`);
   process.exit(1);
