@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#111820">
+<title>Respos — настройка IPTV</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#101820;color:#edf3f7}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 14px 48px;background:#101820}
+main{max-width:680px;margin:0 auto}
+h1{font-size:25px;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 14px}
+p{color:#aab9c5;line-height:1.45}
+.card{background:#1b2732;border:1px solid #2b3b49;border-radius:14px;padding:16px;margin:14px 0}
+label{display:block;font-size:13px;color:#b8c6d0;margin:12px 0 6px}
+input{width:100%;padding:13px;border-radius:9px;border:1px solid #405362;background:#0f1820;color:#fff;font-size:16px}
+button{border:0;border-radius:9px;padding:12px 15px;background:#42d6a4;color:#08251d;font-weight:bold;font-size:15px;margin:10px 7px 0 0}
+button.secondary{background:#344653;color:#edf3f7}
+button.danger{background:#6c343b;color:#fff}
+button:disabled{opacity:.5}
+.item{border-top:1px solid #33434f;padding:13px 0}
+.item:first-child{border-top:0}
+.small{font-size:12px;color:#9eacb7;word-break:break-all}
+.status{min-height:22px;color:#42d6a4;font-size:14px;margin-top:8px}
+.pill{display:inline-block;background:#314454;color:#dce8ef;border-radius:20px;padding:4px 9px;font-size:12px;margin-left:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.empty{color:#9eacb7;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Respos</h1>
+  <p>Настройка IPTV на телевизоре. Телефон и телевизор должны быть подключены к одной сети Wi-Fi.</p>
+  <div class="card">
+    <h2>Добавить плейлист M3U / M3U8</h2>
+    <form id="playlistForm">
+      <label for="playlistName">Название</label><input id="playlistName" maxlength="80" placeholder="Например, Основной плейлист">
+      <label for="playlistUrl">URL плейлиста</label><input id="playlistUrl" type="url" required placeholder="https://example.com/playlist.m3u">
+      <button type="submit">Добавить плейлист</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Плейлисты на телевизоре</h2>
+    <div id="playlists"><p class="empty">Загрузка…</p></div>
+  </div>
+  <div class="card">
+    <h2>Добавить телепрограмму EPG (XMLTV)</h2>
+    <form id="epgForm">
+      <label for="epgName">Название</label><input id="epgName" maxlength="80" placeholder="Например, Основная программа">
+      <label for="epgUrl">URL XMLTV / XMLTV.GZ</label><input id="epgUrl" type="url" required placeholder="https://example.com/epg.xml.gz">
+      <button type="submit">Добавить EPG</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Источники EPG</h2>
+    <div id="epgs"><p class="empty">Загрузка…</p></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <p class="small">Изменения передаются приложению Respos на телевизоре. Оставьте экран настройки открытым, пока сохраняются изменения.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var match = location.search.match(/[?&]token=([^&]+)/);
+  var token = match ? decodeURIComponent(match[1]) : '';
+  var state = { sources: [], epgSources: [] };
+  var statusEl = document.getElementById('status');
+  var busy = false;
+
+  function api(path, options) {
+    options = options || {};
+    var separator = path.indexOf('?') >= 0 ? '&' : '?';
+    return fetch(path + separator + 'token=' + encodeURIComponent(token), options).then(function (response) {
+      return response.json().then(function (body) {
+        if (!response.ok || !body.ok) throw new Error(body.error || 'Ошибка связи с телевизором');
+        return body;
+      });
+    });
+  }
+
+  function notify(text) {
+    statusEl.textContent = text;
+  }
+
+  function send(action) {
+    return api('/api/actions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(action)
+    }).then(function () {
+      notify('Отправлено на телевизор. Ожидаю подтверждение…');
+      return refresh();
+    }).catch(function (error) {
+      notify(error.message);
+    });
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function button(text, className, action) {
+    var node = el('button', className || '', text);
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  }
+
+  function render() {
+    var playlists = document.getElementById('playlists');
+    var epgs = document.getElementById('epgs');
+    playlists.innerHTML = '';
+    epgs.innerHTML = '';
+
+    if (!state.sources.length) playlists.appendChild(el('p', 'empty', 'Плейлистов пока нет.'));
+    state.sources.forEach(function (source) {
+      var item = el('div', 'item');
+      var name = document.createElement('input');
+      name.value = source.name || '';
+      name.maxLength = 80;
+      name.setAttribute('aria-label', 'Название плейлиста');
+      var address = document.createElement('input');
+      address.value = source.url || '';
+      address.type = 'url';
+      address.setAttribute('aria-label', 'URL плейлиста');
+      var info = el('div', 'small', source.url || '');
+      var actions = el('div', 'row');
+      actions.appendChild(button('Сохранить', '', function () {
+        if (!address.value.trim()) return notify('Укажи адрес плейлиста.');
+        send({ type: 'updatePlaylist', id: source.id, name: name.value, url: address.value });
+      }));
+      actions.appendChild(button('Использовать', 'secondary', function () {
+        send({ type: 'setActivePlaylist', id: source.id });
+      }));
+      actions.appendChild(button('Удалить', 'danger', function () {
+        if (confirm('Удалить плейлист «' + source.name + '»?')) send({ type: 'removePlaylist', id: source.id });
+      }));
+      item.appendChild(el('div', '', source.name || 'Плейлист'));
+      item.appendChild(el('div', 'small', source.id === state.active ? 'Сейчас используется' : ''));
+      item.appendChild(name);
+      item.appendChild(address);
+      item.appendChild(actions);
+      playlists.appendChild(item);
+    });
+
+    if (!state.epgSources.length) epgs.appendChild(el('p', 'empty', 'Источников EPG пока нет.'));
+    state.epgSources.forEach(function (source) {
+      var item = el('div', 'item');
+      item.appendChild(el('div', '', source.name || 'EPG'));
+      item.appendChild(el('div', 'small', source.url || ''));
+      var actions = el('div', 'row');
+      actions.appendChild(button(source.enabled === false ? 'Включить' : 'Отключить', 'secondary', function () {
+        send({ type: 'toggleEpg', id: source.id, enabled: source.enabled === false });
+      }));
+      actions.appendChild(button('Удалить', 'danger', function () {
+        if (confirm('Удалить источник EPG «' + source.name + '»?')) send({ type: 'removeEpg', id: source.id });
+      }));
+      item.appendChild(actions);
+      epgs.appendChild(item);
+    });
+  }
+
+  function refresh() {
+    return api('/api/state').then(function (result) {
+      state = result.state || state;
+      render();
+      if (result.results && result.results.length) {
+        var latest = result.results[0];
+        notify(latest.ok ? latest.message : 'Ошибка: ' + latest.message);
+      }
+    }).catch(function (error) {
+      notify(error.message);
+    });
+  }
+
+  document.getElementById('playlistForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var name = document.getElementById('playlistName').value.trim();
+    var address = document.getElementById('playlistUrl').value.trim();
+    if (!address) return;
+    send({ type: 'addPlaylist', name: name, url: address });
+    document.getElementById('playlistUrl').value = '';
+    document.getElementById('playlistName').value = '';
+  });
+
+  document.getElementById('epgForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var name = document.getElementById('epgName').value.trim();
+    var address = document.getElementById('epgUrl').value.trim();
+    if (!address) return;
+    send({ type: 'addEpg', name: name, url: address });
+    document.getElementById('epgUrl').value = '';
+    document.getElementById('epgName').value = '';
+  });
+
+  function poll() {
+    if (busy) return;
+    busy = true;
+    refresh().then(function () { busy = false; }, function () { busy = false; });
+  }
+  refresh();
+  setInterval(poll, 2500);
+}());
+</script>
+</body>
+</html>
