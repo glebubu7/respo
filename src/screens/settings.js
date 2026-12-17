@@ -12,9 +12,9 @@ import {
 import {
   catalog, catalogBytes, catalogCount, clearCatalogs, refresh, refreshCatalogEpgMatches,
 } from '../catalog/catalog.js';
-import { resetSources } from '../catalog/sources.js';
+import { activeSource, addSource, listSources, normaliseUrl, removeSource, resetSources, setActiveSource, updateSource } from '../catalog/sources.js';
 import {
-  clearFailed, clearRecent, failedCount, favouriteCount, recentCount, resetUserData,
+  clearFailed, clearRecent, failedCount, favouriteCount, forgetSource, recentCount, resetUserData,
 } from '../userdata.js';
 import { clearLogoCache, logoStats } from '../cache/logoCache.js';
 import {
@@ -29,6 +29,9 @@ import { showLink } from '../ui/linkDialog.js';
 import { getEpgChannelList, getEpgStatus, refreshEpgSource, removeEpgSourceData } from '../catalog/epgEngine.js';
 import { addEpgSource, listEpgSources, setEpgSourceEnabled, removeEpgSource, resetEpgSources } from '../catalog/epgSources.js';
 import { refreshAllEpgSources } from '../catalog/epgScheduler.js';
+import { listEpgSources, setEpgSourceEnabled } from '../catalog/epgSources.js';
+import { lunaCall } from '../net/luna.js';
+import qrcode from 'qrcode-generator';
 import { getEpgMappings, setEpgMapping, removeEpgMapping, resetEpgMappings } from '../catalog/epgMatch.js';
 
 export class SettingsScreen extends Screen {
@@ -293,6 +296,10 @@ export class SettingsScreen extends Screen {
     const logos = logoStats();
     const items = [];
     const section = (title) => items.push(h('h2', { class: 'settings-section' }, title));
+
+    section('Настройка с телефона');
+    items.push(this.row('phoneSetup', 'Открыть управление с телефона', 'QR-код', () => this.openPhoneSetup(),
+      'Добавление и изменение M3U-плейлистов и источников EPG через браузер смартфона'));
 
     section('Channel list');
     items.push(this.picker('refresh', 'Update the list', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
