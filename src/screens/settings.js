@@ -10,7 +10,7 @@ import {
   getSettings, resetSettings, updateSettings,
 } from '../settings.js';
 import {
-  catalog, catalogBytes, catalogCount, clearCatalogs, refresh,
+  catalog, catalogBytes, catalogCount, clearCatalogs, refresh, refreshCatalogEpgMatches,
 } from '../catalog/catalog.js';
 import { resetSources } from '../catalog/sources.js';
 import {
@@ -29,7 +29,6 @@ import { showLink } from '../ui/linkDialog.js';
 import { getEpgChannelList, getEpgStatus, refreshEpgSource, removeEpgSourceData } from '../catalog/epgEngine.js';
 import { addEpgSource, listEpgSources, setEpgSourceEnabled, removeEpgSource } from '../catalog/epgSources.js';
 import { refreshAllEpgSources } from '../catalog/epgScheduler.js';
-import { refreshCatalogEpgMatches } from '../catalog/catalog.js';
 import { getEpgMappings, setEpgMapping, removeEpgMapping } from '../catalog/epgMatch.js';
 
 export class SettingsScreen extends Screen {
