@@ -73,6 +73,37 @@ async function readGeneration(storeName, generation, onRecord) {
   });
 }
 
+/** Reads only one XMLTV channel's programmes in one active generation. */
+async function readChannelGeneration(channelId, sourceId, generation, onRecord) {
+  const db = await openDb();
+  if (!db) throw new Error('IndexedDB is not available.');
+  return new Promise((resolve, reject) => {
+    let tx;
+    let count = 0;
+    try {
+      tx = db.transaction('epg', 'readonly');
+      const index = tx.objectStore('epg').index('channelId');
+      const req = index.openCursor(idbRange(channelId));
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        const item = cursor.value;
+        if (item.sourceId === sourceId && item.generation === generation) {
+          count += 1;
+          onRecord(item);
+        }
+        cursor.continue();
+      };
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    tx.oncomplete = () => resolve(count);
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB channel read failed.'));
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB channel read was aborted.'));
+  });
+}
+
 async function getMeta(id) {
   const db = await openDb();
   if (!db) throw new Error('IndexedDB is not available.');
@@ -292,8 +323,7 @@ export async function getEpgProgrammes(channelId) {
   for (const source of sources) {
     const meta = await getMeta('active:' + source.id);
     if (!meta || !meta.generation) continue;
-    await readGeneration('epg', meta.generation, (item) => {
-      if (item.sourceId !== source.id || item.channel !== channelId) return;
+    await readChannelGeneration(channelId, source.id, meta.generation, (item) => {
       const key = item.start + '|' + item.stop + '|' + item.title;
       if (seen[key]) return;
       seen[key] = true;
