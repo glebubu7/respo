@@ -1,5 +1,5 @@
 /**
- * Источники: the user's M3U playlists. The app ships with none; the first
+ * Sources: the user's M3U playlists. The app ships with none; the first
  * one added becomes the active list. OK on a source opens its menu (use, update, rename, change
  * address, clear its cached list, remove).
  */
@@ -7,8 +7,8 @@ import { h, icon } from '../util/dom.js';
 import { Screen } from '../ui/router.js';
 import { focus, focusFirst } from '../nav/focus.js';
 import {
-  activeSource, addSource, defaultName, listИсточники, normaliseUrl,
-  onИсточникиChange, removeSource, setActiveSource, updateSource,
+  activeSource, addSource, defaultName, listSources, normaliseUrl,
+  onSourcesChange, removeSource, setActiveSource, updateSource,
 } from '../catalog/sources.js';
 import {
   catalogMeta, deleteCatalog, isRefreshing, onCatalogChange, refresh, reloadActive,
@@ -20,7 +20,7 @@ import {
 import { formatAgo, formatBytes, plural } from '../util/format.js';
 import { openSection } from '../ui/navigate.js';
 
-export class ИсточникиScreen extends Screen {
+export class SourcesScreen extends Screen {
   constructor() {
     super();
     this.section = 'sources';
@@ -28,7 +28,7 @@ export class ИсточникиScreen extends Screen {
     this.unsubs = [];
     this.listEl = h('div', { class: 'source-list scroll-y nav-group' });
     this.el.appendChild(h('header', { class: 'page-header' }, [
-      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Источники')]),
+      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Sources')]),
       h('div', { class: 'toolbar' }, [
         h('div', { class: 'button focusable', onSelect: () => this.add() }, [icon('plus'), 'Add playlist']),
       ]),
@@ -39,7 +39,7 @@ export class ИсточникиScreen extends Screen {
 
   mount() {
     this.render();
-    this.unsubs.push(onИсточникиChange(() => this.render()));
+    this.unsubs.push(onSourcesChange(() => this.render()));
     this.unsubs.push(onCatalogChange(() => this.render()));
   }
 
@@ -56,16 +56,16 @@ export class ИсточникиScreen extends Screen {
     const active = activeSource();
     const activeId = active ? active.id : '';
     let toFocus = null;
-    if (!listИсточники().length) {
+    if (!listSources().length) {
       this.listEl.appendChild(h('div', { class: 'source-empty' }, [
         h('p', null, 'No playlist yet. Choose Add playlist and type its address with the remote.'),
         h('p', null, 'M3U and M3U8 playlists over http:// or https:// are supported.'),
       ]));
     }
-    for (const src of listИсточники()) {
+    for (const src of listSources()) {
       const meta = catalogMeta(src.id);
       const status = isRefreshing(src.id)
-        ? 'Обновление…'
+        ? 'Updating…'
         : meta ? `${plural(meta.count)} · updated ${formatAgo(meta.fetchedAt)} · ${formatBytes(meta.bytes)} stored` : 'Not downloaded yet';
       const row = h('div', {
         class: 'source-row focusable' + (src.id === activeId ? ' active' : ''),
@@ -132,7 +132,7 @@ export class ИсточникиScreen extends Screen {
 
   async add() {
     const raw = await promptText({
-      title: 'Смотретьlist address',
+      title: 'Playlist address',
       placeholder: 'https://example.com/playlist.m3u',
       type: 'url',
       confirm: 'Next',
@@ -151,7 +151,7 @@ export class ИсточникиScreen extends Screen {
       title: 'Only add playlists you may watch',
       message: 'Prosper LG TV plays whatever the playlist points to. Make sure you have the right to watch its channels, for example a playlist from your own TV or internet provider. Don’t use playlists that re-stream paid channels without permission.',
       confirm: 'I understand, add it',
-      cancel: 'Отмена',
+      cancel: 'Cancel',
       safe: true,
     });
     if (!ok) return;
@@ -186,7 +186,7 @@ export class ИсточникиScreen extends Screen {
   }
 
   async changeUrl(src) {
-    const raw = await promptText({ title: 'Смотретьlist address', value: src.url, type: 'url' });
+    const raw = await promptText({ title: 'Playlist address', value: src.url, type: 'url' });
     if (raw === undefined) return;
     try {
       updateSource(src.id, { url: normaliseUrl(raw) });
