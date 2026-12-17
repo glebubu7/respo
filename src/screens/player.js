@@ -468,7 +468,7 @@ export class PlayerScreen extends Screen {
           h('div', { class: 'epg-programme-label' }, item.label),
           h('div', { class: 'epg-programme-time' }, time(start) + ' – ' + time(stop)),
           h('div', { class: 'epg-programme-title' }, programme.title || 'Без названия'),
-          programme.desc ? h('div', { class: 'epg-programme-desc' }, programme.desc) : null,
+          programme.description ? h('div', { class: 'epg-programme-desc' }, programme.description) : null,
         ]);
         if (item.kind === 'current') {
           const duration = Math.max(1, programme.stop - programme.start);
