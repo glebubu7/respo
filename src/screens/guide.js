@@ -12,7 +12,6 @@ import { getEpgRange } from '../catalog/epgEngine.js';
 import { bindLogo } from '../cache/logoCache.js';
 import { initials } from '../ui/channelGrid.js';
 import { playChannel } from '../ui/channelActions.js';
-import { toast } from '../ui/overlay.js';
 
 const HOUR = 60 * 60 * 1000;
 const WINDOW_HOURS = 4;
@@ -33,8 +32,6 @@ export class GuideScreen extends Screen {
     this.from = Math.floor(Date.now() / HOUR) * HOUR;
     this.to = this.from + WINDOW_HOURS * HOUR;
     this.limit = PAGE_SIZE;
-    this.rows = [];
-    this.loading = false;
     this.loadToken = 0;
     this.matchSignature = '';
     this.header = h('header', { class: 'page-header guide-header' });
@@ -132,19 +129,16 @@ export class GuideScreen extends Screen {
     const matched = channels.map((channel, index) => ({ channel, index, match: matches[channel.k] }))
       .filter((item) => item.match && item.match.channelId);
     this.matchSignature = this.signature();
-    this.loading = true;
     this.rowsEl.innerHTML = '';
     this.moreEl.innerHTML = '';
 
     if (!channels.length) {
       this.rowsEl.appendChild(h('div', { class: 'guide-empty' }, 'Сначала добавьте M3U-плейлист в разделе «Источники».'));
-      this.loading = false;
       return;
     }
     if (!matched.length) {
       this.rowsEl.appendChild(h('div', { class: 'guide-empty' }, 'Каналы пока не сопоставлены с XMLTV. Проверьте адрес телепрограммы в настройках.'));
-      this.loading = false;
-      return;
+        return;
     }
 
     const page = matched.slice(0, this.limit);
