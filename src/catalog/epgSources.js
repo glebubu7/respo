@@ -4,7 +4,7 @@
  * a particular M3U playlist and are refreshed when that playlist changes.
  */
 
-const STORAGE_KEY = 'prosperlgtv.epgSources.v1';
+const STORAGE_KEY = 'respos.epgSources.v1';
 
 function load() {
   try {
