@@ -4,8 +4,6 @@
 
 An IPTV player for LG webOS TVs. It plays the M3U playlists you add, is built for the remote, and is careful with the TV's small storage.
 
-If you enjoy it, please consider [buying me a Ko-fi](https://ko-fi.com/pustal).
-
 > [!IMPORTANT]
 > **Respos is a webOS adaptation of [ProsperoTV](https://github.com/blackbearreloaded/ProsperoTV)** by [blackbearreloaded](https://github.com/blackbearreloaded), a native IPTV client for PlayStation 5 homebrew. Respos follows ProsperoTV's design and behaviour: the offline-first catalog, the filters, favourites and recent channels, falling back to a channel's other streams, and explaining why a channel won't play. It rebuilds all of that for the TV's web runtime. ProsperoTV's PS5-specific work (its own demuxer, hardware decoder and renderer) isn't needed on webOS, where the TV's media pipeline plays the streams. Respos is an independent project and is not affiliated with or endorsed by ProsperoTV's authors. Both projects are GPL-3.0-or-later.
 
