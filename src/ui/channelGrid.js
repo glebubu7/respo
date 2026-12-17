@@ -51,10 +51,10 @@ export function qualityLabel(height) {
 export class ChannelGrid {
   /**
    * @param {Object} opts
-   * @param {(list: Object[], index: number) => void} opts.onСмотреть
+   * @param {(list: Object[], index: number) => void} opts.onPlay
    * @param {(ch: Object, index: number) => void} [opts.onOptions]  OK held
-   * @param {(ch: Object) => void} [opts.onВ избранное]  Green pressed
-   * @param {(ch: Object) => boolean} [opts.isВ избранное]
+   * @param {(ch: Object) => void} [opts.onFavourite]  Green pressed
+   * @param {(ch: Object) => boolean} [opts.isFavourite]
    * @param {string|HTMLElement} [opts.empty]  shown when the list is empty
    */
   constructor(opts) {
@@ -186,7 +186,7 @@ export class ChannelGrid {
     if (ch.s && ch.s.length > 1) badges.push(h('span', { class: 'badge' }, `${ch.s.length} streams`));
     // Three fit on a tile; the rest are in Channel details.
     badges.length = Math.min(badges.length, 3);
-    const fav = this.opts.isВ избранное && this.opts.isВ избранное(ch);
+    const fav = this.opts.isFavourite && this.opts.isFavourite(ch);
     const tile = h('div', {
       class: 'tile focusable' + (fav ? ' fav' : '') + (ch.available === false ? ' unavailable' : ''),
       dataset: { i: String(i) },
@@ -196,7 +196,7 @@ export class ChannelGrid {
         left: `${(i % COLUMNS) * (m.tileW + m.gap)}px`,
         top: `${Math.floor(i / COLUMNS) * m.rowH}px`,
       },
-      onSelect: () => { if (ch.available !== false) this.opts.onСмотреть(this.items, i); },
+      onSelect: () => { if (ch.available !== false) this.opts.onPlay(this.items, i); },
       onFocus: () => {
         this.index = i;
         this.scrollToIndex(i, true);
@@ -334,8 +334,8 @@ export class ChannelGrid {
       }
       return true;
     }
-    if (colorOf(e) === 'green' && this.opts.onВ избранное) {
-      this.opts.onВ избранное(this.items[this.index]);
+    if (colorOf(e) === 'green' && this.opts.onFavourite) {
+      this.opts.onFavourite(this.items[this.index]);
       return true;
     }
     return false;
@@ -351,7 +351,7 @@ export class ChannelGrid {
     clearTimeout(this.pressTimer);
     const i = this.pressIndex;
     this.pressIndex = -1;
-    if (this.items[i] && this.items[i].available !== false) this.opts.onСмотреть(this.items, i);
+    if (this.items[i] && this.items[i].available !== false) this.opts.onPlay(this.items, i);
     return true;
   }
 
