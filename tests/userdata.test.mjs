@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const storage = new Map();
-storage.set('prosperlgtv.favourites.v1', JSON.stringify([{
+storage.set('respos.favourites.v1', JSON.stringify([{
   id: 'old|id:news.us',
   src: 'old',
   ch: {
