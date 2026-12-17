@@ -132,7 +132,7 @@ To debug on the TV, `npm run tv:inspect` opens Chrome DevTools for the running a
 With root access you don't need Developer Mode. Build the package with `npm run package`, then either register the TV with `npx ares-setup-device` using port `22`, user `root` and your SSH key (after that the `tv:*` scripts work), or install over SSH:
 
 ```sh
-scp out/io.github.glebubu7.respos_1.1.0_all.ipk root@<TV_IP>:/tmp/respos.ipk
+scp out/respos_1.2.0_all.ipk root@<TV_IP>:/tmp/respos.ipk
 ssh root@<TV_IP> "luna-send -i -f luna://com.webos.appInstallService/dev/install '{\"id\":\"com.ares.defaultName\",\"ipkUrl\":\"/tmp/respos.ipk\",\"subscribe\":true}'"
 ```
 
@@ -181,7 +181,7 @@ tests/                       parser and model tests
 
 ## Homebrew Channel
 
-`npm run package` also writes `out/respos.manifest.json`. Upload it to each GitHub release together with the `.ipk`. The app is listed in [pustal/webos-repo](https://github.com/glebubu7/respos) (add `https://github.com/glebubu7/respos` in the Homebrew Channel under Settings → Add repository), which always points at the latest release here. [`homebrew/io.github.glebubu7.respos.yml`](homebrew/io.github.glebubu7.respos.yml) is the same listing, in the format of the official [webOS Homebrew Channel apps-repo](https://github.com/webosbrew/apps-repo).
+`npm run package` also writes `out/respos.manifest.json`. Upload it to each GitHub release together with the `.ipk`. [`homebrew/io.github.glebubu7.respos.yml`](homebrew/io.github.glebubu7.respos.yml) is the same listing, in the format of the official [webOS Homebrew Channel apps-repo](https://github.com/webosbrew/apps-repo).
 
 ## Credits
 
