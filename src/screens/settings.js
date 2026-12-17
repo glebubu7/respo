@@ -287,6 +287,136 @@ export class SettingsScreen extends Screen {
     this.render();
   }
 
+  /** Opens the local setup page for a phone on the same Wi-Fi network. */
+  async openPhoneSetup() {
+    let started;
+    try {
+      started = await lunaCall('startSetupServer', {}, 10000);
+    } catch (error) {
+      toast('Не удалось запустить настройку с телефона: ' + (error.message || error), 'error');
+      return;
+    }
+    if (!started || started.returnValue === false) {
+      toast(started && started.errorText ? started.errorText : 'Не удалось запустить сервер настройки', 'error');
+      return;
+    }
+    const ip = (started.addresses || []).filter((value) => value && value.indexOf(':') < 0)[0];
+    if (!ip) {
+      await lunaCall('stopSetupServer', {}).catch(() => {});
+      toast('Не удалось определить IP-адрес телевизора', 'error');
+      return;
+    }
+
+    const address = 'http://' + ip + ':' + started.port + '/?token=' + encodeURIComponent(started.token);
+    let qrImage = null;
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(address);
+      qr.make();
+      qrImage = h('img', { class: 'phone-setup-qr', src: qr.createDataURL(5, 4), alt: 'QR-код настройки с телефона' });
+    } catch (error) {
+      console.warn('Could not create setup QR code', error);
+    }
+
+    let close = null;
+    let timer = null;
+    let stopped = false;
+    let polling = false;
+    const status = h('p', { class: 'phone-setup-status' }, 'Ожидание подключения телефона…');
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      if (timer) clearInterval(timer);
+      lunaCall('stopSetupServer', {}, 5000).catch(() => {});
+    };
+    const panel = h('div', { class: 'dialog-panel phone-setup-panel' }, [
+      h('h2', { class: 'dialog-title' }, 'Настройка Respos с телефона'),
+      h('p', { class: 'settings-note' }, 'Подключи телефон к той же Wi-Fi сети, что и телевизор, и отсканируй QR-код.'),
+      qrImage || h('p', { class: 'settings-note' }, 'QR-код недоступен. Открой адрес вручную:'),
+      h('p', { class: 'phone-setup-url' }, address),
+      status,
+      h('p', { class: 'settings-note' }, 'Оставь это окно открытым, пока меняешь источники. Сервер выключится при закрытии окна.'),
+      h('div', { class: 'dialog-actions' }, [
+        h('div', { class: 'button primary focusable', 'data-autofocus': true, onSelect: () => { stop(); close(); } }, 'Готово'),
+      ]),
+    ]);
+    close = openModal(panel, { onDismiss: stop });
+
+    const publish = () => lunaCall('publishSetupState', {
+      sources: listSources(),
+      active: activeSource() ? activeSource().id : '',
+      epgSources: listEpgSources(),
+    }, 10000);
+
+    const applyAction = async (action) => {
+      if (action.type === 'addPlaylist') {
+        const source = addSource(action.name, normaliseUrl(action.url));
+        if (activeSource() && activeSource().id === source.id) {
+          await reloadActive();
+          await refresh(source.id);
+        }
+      } else if (action.type === 'updatePlaylist') {
+        const existing = listSources().find((item) => item.id === action.id);
+        if (!existing) throw new Error('Плейлист уже удалён.');
+        updateSource(action.id, { name: action.name, url: normaliseUrl(action.url) });
+        if (activeSource() && activeSource().id === action.id) await refresh(action.id);
+      } else if (action.type === 'removePlaylist') {
+        const current = activeSource();
+        removeSource(action.id);
+        forgetSource(action.id);
+        await deleteCatalog(action.id);
+        if (current && current.id === action.id) await reloadActive();
+      } else if (action.type === 'setActivePlaylist') {
+        setActiveSource(action.id);
+        await reloadActive();
+      } else if (action.type === 'addEpg') {
+        const source = addEpgSource(action.name, action.url);
+        await refreshEpgSource(source.id);
+        await refreshCatalogEpgMatches();
+      } else if (action.type === 'toggleEpg') {
+        setEpgSourceEnabled(action.id, action.enabled);
+      } else if (action.type === 'removeEpg') {
+        removeEpgSource(action.id);
+        await removeEpgSourceData(action.id);
+        await refreshCatalogEpgMatches();
+      } else {
+        throw new Error('Неизвестная операция.');
+      }
+    };
+
+    const poll = async () => {
+      if (polling || stopped) return;
+      polling = true;
+      try {
+        const result = await lunaCall('takeSetupActions', {}, 10000);
+        const actions = result && result.actions ? result.actions : [];
+        for (const action of actions) {
+          try {
+            await applyAction(action);
+            await lunaCall('completeSetupAction', { id: action.id, ok: true, message: 'Изменения сохранены на телевизоре.' }, 5000);
+            status.textContent = 'Изменения с телефона сохранены.';
+          } catch (error) {
+            await lunaCall('completeSetupAction', { id: action.id, ok: false, message: error.message || String(error) }, 5000).catch(() => {});
+            status.textContent = 'Ошибка: ' + (error.message || error);
+          }
+        }
+        await publish();
+      } catch (error) {
+        status.textContent = 'Связь с сервисом телевизора потеряна: ' + (error.message || error);
+      } finally {
+        polling = false;
+      }
+    };
+
+    try {
+      await publish();
+      timer = setInterval(poll, 1200);
+      poll();
+    } catch (error) {
+      status.textContent = 'Не удалось подготовить список источников: ' + (error.message || error);
+    }
+  }
+
   render() {
     const focused = this.listEl.querySelector('.focused');
     const focusedId = focused ? focused.dataset.id : null;
