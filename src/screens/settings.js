@@ -214,8 +214,9 @@ export class SettingsScreen extends Screen {
       toast(failed ? `EPG updated: ${ok}, errors: ${failed}` : `EPG updated: ${ok}` , failed ? 'error' : '');
       this.render();
     }));
-    items.push(this.row('epgMapping', 'Сопоставление каналов EPG', 'Настроить вручную', () => this.editEpgMapping(),
-      'Исправление автоматического поиска XMLTV для отдельных каналов'));
+    const epgMatchedCount = Object.keys(catalog.epgMatches || {}).length;
+    items.push(this.row('epgMapping', 'Сопоставление каналов EPG', epgMatchedCount + ' / ' + catalog.channels.length, () => this.editEpgMapping(),
+      'OK — настроить вручную или исправить автоматическое сопоставление'));
     items.push(this.row('epgStatus', 'TV guide sources', 'View status', async () => {
       const statuses = await getEpgStatus();
       const lines = statuses.length
