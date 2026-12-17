@@ -542,11 +542,7 @@ export class SettingsScreen extends Screen {
       text: 'The PlayStation 5 IPTV client by blackbearreloaded that Respos is adapted from.',
       url: UPSTREAM,
     })));
-    items.push(this.row('kofi', 'Please consider buying me a Ko-fi', 'ko-fi.com/pustal', () => showLink({
-      title: 'Buy me a Ko-fi',
-      text: 'If you enjoy this app, a Ko-fi helps keep it going. Thank you!',
-      url: KOFI,
-    })));
+
 
     this.listEl.innerHTML = '';
     let toFocus = null;
