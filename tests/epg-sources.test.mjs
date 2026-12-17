@@ -76,3 +76,15 @@ test('can disable and remove a source', () => {
   assert.equal(epg.removeEpgSource(source.id), true);
   assert.equal(epg.getEpgSource(source.id), null);
 });
+
+test('manually adding a discovered URL promotes it to a persistent manual source', () => {
+  epg.resetEpgSources();
+  const [discovered] = epg.syncDiscoveredEpg('playlist-1', ['https://shared.example/epg.xml']);
+  const adopted = epg.addEpgSource('Keep this guide', discovered.url);
+  epg.syncDiscoveredEpg('playlist-1', []);
+
+  assert.equal(adopted.id, discovered.id);
+  assert.equal(adopted.kind, 'manual');
+  assert.equal(adopted.name, 'Keep this guide');
+  assert.equal(epg.listEpgSources().some((item) => item.id === discovered.id), true);
+});
