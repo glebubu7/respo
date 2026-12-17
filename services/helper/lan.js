@@ -57,24 +57,26 @@ function readBody(req, cb) {
   var body = '';
   var size = 0;
   var failed = false;
+  var reported = false;
   req.setEncoding('utf8');
   req.on('data', function (chunk) {
     if (failed) return;
     size += Buffer.byteLength(chunk, 'utf8');
     if (size > MAX_BODY) {
       failed = true;
+      reported = true;
       cb(new Error('Request is too large.'));
-      req.connection.destroy();
       return;
     }
     body += chunk;
   });
   req.on('end', function () {
-    if (!failed) cb(null, body);
+    if (!failed && !reported) cb(null, body);
   });
   req.on('error', function (err) {
-    if (!failed) {
+    if (!failed && !reported) {
       failed = true;
+      reported = true;
       cb(err);
     }
   });
@@ -236,6 +238,7 @@ function publish(next) {
   state = {
     sources: Array.isArray(next.sources) ? next.sources : [],
     epgSources: Array.isArray(next.epgSources) ? next.epgSources : [],
+    active: String(next.active || ''),
     updatedAt: Date.now()
   };
 }
