@@ -434,25 +434,25 @@ export class SettingsScreen extends Screen {
     items.push(this.picker('refresh', 'Обновлять список', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
     items.push(this.row('refreshNow', 'Обновить сейчас', catalog.source ? catalog.source.name : '', async () => {
       if (!catalog.source) return;
-      toast('Updating…');
+      toast('Обновление…');
       try {
         const r = await refresh(catalog.source.id);
-        toast(`Channel list updated: ${plural(r.count)}`);
+        toast(`Список каналов обновлён: ${plural(r.count)}`);
       } catch (e) {
-        toast(`Couldn’t update: ${e.message}`, 'error');
+        toast(`Не удалось обновить: ${e.message}`, 'error');
       }
       this.render();
     }));
 
-    section('TV guide (EPG)');
-    items.push(this.picker('epgRefresh', 'Update TV guide', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
+    section('Телепрограмма (EPG)');
+    items.push(this.picker('epgRefresh', 'Обновлять телепрограмму', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
     items.push(this.row('epgRefreshNow', 'Обновить телепрограмму сейчас', 'Все включённые источники', async () => {
-      toast('Updating TV guide…');
+      toast('Обновление телепрограммы…');
       const results = await refreshAllEpgSources();
       await refreshCatalogEpgMatches();
       const ok = results.filter((item) => item.ok).length;
       const failed = results.length - ok;
-      toast(failed ? `EPG updated: ${ok}, errors: ${failed}` : `EPG updated: ${ok}` , failed ? 'error' : '');
+      toast(failed ? `EPG обновлено: ${ok}, ошибок: ${failed}` : `EPG обновлено: ${ok}` , failed ? 'error' : '');
       this.render();
     }));
     const epgMatchedCount = Object.keys(catalog.epgMatches || {}).length;
@@ -463,13 +463,13 @@ export class SettingsScreen extends Screen {
     items.push(this.row('epgAddSource', 'Добавить источник EPG', 'XMLTV URL', () => this.addManualEpgSource()));
 
     section('Скрытие каналов');
-    items.push(this.toggle('hideGeo', 'Каналы с региональными ограничениями', 'Listed as only available in some countries'));
-    items.push(this.toggle('hidePartTime', 'Каналы с ограниченным временем вещания', 'Listed as not on air 24/7'));
-    items.push(this.toggle('hideHeaders', 'Каналы, требующие специальных заголовков', 'Their streams ask for request headers the TV’s player can’t send'));
-    items.push(this.toggle('hideFailed', 'Каналы, которые не запустились', `${plural(failedCount())} marked`));
+    items.push(this.toggle('hideGeo', 'Каналы с региональными ограничениями', 'Доступны только в отдельных странах'));
+    items.push(this.toggle('hidePartTime', 'Каналы с ограниченным временем вещания', 'Не вещают круглосуточно'));
+    items.push(this.toggle('hideHeaders', 'Каналы, требующие специальных заголовков', 'Поток требует заголовки запроса, которые плеер телевизора не может передать'));
+    items.push(this.toggle('hideFailed', 'Каналы, которые не запустились', `Отмечено: ${plural(failedCount())}`));
 
-    section('Playback');
-    items.push(this.picker('tuneTimeout', 'Прекратить попытки запуска через', TUNE_TIMEOUTS.map((n) => ({ label: `${n} seconds`, value: n }))));
+    section('Воспроизведение');
+    items.push(this.picker('tuneTimeout', 'Прекратить попытки запуска через', TUNE_TIMEOUTS.map((n) => ({ label: `${n} секунд`, value: n }))));
     items.push(this.picker('startWith', 'При запуске открывать', Object.keys(START_MODES).map((k) => ({ label: START_MODES[k], value: k }))));
 
     section('Хранилище');
@@ -483,24 +483,24 @@ export class SettingsScreen extends Screen {
       });
       if (!ok) return;
       await clearCatalogs();
-      toast('Stored channel lists deleted');
+      toast('Сохранённые списки каналов удалены');
       this.render();
     }, 'Kept so the app opens instantly and works when a refresh fails. OK to delete.'));
-    items.push(this.toggle('logos', 'Channel logos', 'Off: shows initials, downloads and stores no logos'));
-    items.push(this.picker('logoBudgetMB', 'Logo cache limit', LOGO_BUDGETS_MB.map((n) => ({ label: n === 0 ? 'Don’t store (memory only)' : `${n} MB`, value: n })),
+    items.push(this.toggle('logos', 'Логотипы каналов', 'Выкл.: показываются инициалы, логотипы не загружаются и не сохраняются'));
+    items.push(this.picker('logoBudgetMB', 'Размер кэша логотипов', LOGO_BUDGETS_MB.map((n) => ({ label: n === 0 ? 'Не сохранять (только в памяти)' : `${n} МБ`, value: n })),
       'Logos are shrunk to a few KB each before they are stored'));
     items.push(this.row('logoClear', 'Stored logos', `${formatBytes(logos.storedBytes)} of ${formatBytes(logos.budgetBytes)}`, async () => {
       await clearLogoCache();
-      toast('Logo cache cleared');
+      toast('Кэш логотипов очищен');
       this.render();
     }, 'OK to delete'));
-    items.push(this.row('recent', 'Watch history', plural(recentCount()), async () => {
+    items.push(this.row('recent', 'История просмотров', plural(recentCount()), async () => {
       clearRecent();
       clearFailed();
-      toast('Watch history cleared');
+      toast('История просмотров очищена');
       this.render();
     }, 'OK to clear recent channels and failed-channel marks'));
-    items.push(this.row('reset', 'Reset Respos', `${plural(favouriteCount(), 'favourite')}`, async () => {
+    items.push(this.row('reset', 'Сбросить Respos', `${plural(favouriteCount(), 'favourite')}`, async () => {
       const ok = await confirmDialog({
         title: 'Reset everything?',
         message: 'Deletes all stored lists and logos, your playlists, favourites, history and settings. The app starts as if newly installed.',
@@ -520,8 +520,8 @@ export class SettingsScreen extends Screen {
       window.location.reload();
     }, 'Erases everything Respos stores'));
 
-    section('About');
-    items.push(this.row('about', 'About Respos', `Version ${__APP_VERSION__}`, () => {
+    section('О приложении');
+    items.push(this.row('about', 'О Respos', `Версия ${__APP_VERSION__}`, () => {
       let close = null;
       const panel = h('div', { class: 'dialog-panel about-panel' }, [
         aboutContent(),
@@ -532,12 +532,12 @@ export class SettingsScreen extends Screen {
       close = openModal(panel);
     }, 'Credits, licence and where channels come from'));
     // Links open a QR code (and, on the TV, the browser): see ui/linkDialog.js.
-    items.push(this.row('github', 'Source code on GitHub', 'github.com/glebubu7/respos', () => showLink({
+    items.push(this.row('github', 'Исходный код на GitHub', 'github.com/glebubu7/respos', () => showLink({
       title: 'Respos on GitHub',
       text: 'Source code, releases and issues.',
       url: PROJECT,
     })));
-    items.push(this.row('upstream', 'ProsperoTV, the original', 'github.com/blackbearreloaded', () => showLink({
+    items.push(this.row('upstream', 'Оригинальный проект ProsperoTV', 'github.com/blackbearreloaded', () => showLink({
       title: 'ProsperoTV',
       text: 'The PlayStation 5 IPTV client by blackbearreloaded that Respos is adapted from.',
       url: UPSTREAM,
