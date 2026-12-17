@@ -40,7 +40,7 @@ test('does not shift channels without a numeric plus suffix', () => {
 });
 
 test('returns only programmes intersecting the display-time range', () => {
-  const items = programmesInRange(programmes, 'НТВ+2', base + 10800000, base + 18000000);
+  const items = programmesInRange(programmes, 'НТВ+2', base + 7200000, base + 14400000);
   assert.deepEqual(items.map((item) => item.title), [
     'Current at baseline', 'Next at baseline',
   ]);
