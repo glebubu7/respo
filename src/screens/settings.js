@@ -430,6 +430,27 @@ export class SettingsScreen extends Screen {
     section('Настройка с телефона');
     items.push(this.row('phoneSetup', 'Открыть управление с телефона', 'QR-код', () => this.openPhoneSetup(),
       'Добавление и изменение M3U-плейлистов и источников EPG через браузер смартфона'));
+    items.push(this.row('phoneSetupReset', 'Сбросить подключение телефона', 'Отозвать доступ', async () => {
+      const ok = await confirmDialog({
+        title: 'Сбросить подключение телефона?',
+        message: 'Текущий QR-код и сохранённый доступ перестанут работать. Для нового подключения потребуется снова открыть QR-код на телевизоре.',
+        confirm: 'Сбросить',
+        cancel: 'Отмена',
+        safe: true,
+      });
+      if (!ok) return;
+      try {
+        await lunaCall('stopSetupServer', {}, 5000);
+        if (this.phoneSetupPollTimer) {
+          clearInterval(this.phoneSetupPollTimer);
+          this.phoneSetupPollTimer = null;
+        }
+        toast('Доступ телефона отозван');
+      } catch (error) {
+        toast('Не удалось сбросить подключение: ' + (error.message || error), 'error');
+      }
+      this.render();
+    }, 'Отключить ранее подключённые телефоны и создать новый QR-код при следующем запуске'));
 
     section('Список каналов');
     items.push(this.picker('refresh', 'Обновлять список', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
