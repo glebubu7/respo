@@ -30,7 +30,7 @@ export class SourcesScreen extends Screen {
     this.el.appendChild(h('header', { class: 'page-header' }, [
       h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Источники')]),
       h('div', { class: 'toolbar' }, [
-        h('div', { class: 'button focusable', onSelect: () => this.add() }, [icon('plus'), 'Add playlist']),
+        h('div', { class: 'button focusable', onSelect: () => this.add() }, [icon('plus'), 'Добавить плейлист']),
       ]),
     ]));
     this.el.appendChild(h('p', { class: 'page-intro' }, 'Prosper LG TV doesn’t host or provide any channels and comes with no playlist. Add the address of an M3U playlist you are entitled to watch, for example one from your TV or internet provider.'));
@@ -58,7 +58,7 @@ export class SourcesScreen extends Screen {
     let toFocus = null;
     if (!listSources().length) {
       this.listEl.appendChild(h('div', { class: 'source-empty' }, [
-        h('p', null, 'No playlist yet. Choose Add playlist and type its address with the remote.'),
+        h('p', null, 'Плейлист ещё не добавлен. Выберите «Добавить плейлист» и введите его адрес с помощью пульта.'),
         h('p', null, 'M3U and M3U8 playlists over http:// or https:// are supported.'),
       ]));
     }
@@ -94,13 +94,13 @@ export class SourcesScreen extends Screen {
     const isActive = !!current && src.id === current.id;
     const options = [];
     if (!isActive) options.push({ label: 'Use this list', value: 'use' });
-    options.push({ label: 'Update now', value: 'refresh' });
+    options.push({ label: 'Обновить сейчас', value: 'refresh' });
     if (src.kind === 'm3u') {
       options.push({ label: 'Rename', value: 'rename' });
       options.push({ label: 'Change address', value: 'url' });
     }
     if (catalogMeta(src.id) && !isActive) options.push({ label: 'Delete its stored copy', value: 'clear', hint: formatBytes(catalogMeta(src.id).bytes) });
-    if (src.kind === 'm3u') options.push({ label: 'Remove playlist', value: 'remove' });
+    if (src.kind === 'm3u') options.push({ label: 'Удалить плейлист', value: 'remove' });
     const choice = await chooseOption({ title: src.name, options });
     if (choice === 'use') this.use(src);
     else if (choice === 'refresh') this.update(src);
@@ -132,7 +132,7 @@ export class SourcesScreen extends Screen {
 
   async add() {
     const raw = await promptText({
-      title: 'Playlist address',
+      title: 'Адрес плейлиста',
       placeholder: 'https://example.com/playlist.m3u',
       type: 'url',
       confirm: 'Next',
@@ -148,7 +148,7 @@ export class SourcesScreen extends Screen {
     const name = await promptText({ title: 'Name for this playlist', value: defaultName(url), confirm: 'Add' });
     if (name === undefined) return;
     const ok = await confirmDialog({
-      title: 'Only add playlists you may watch',
+      title: 'Добавляйте только плейлисты, которые имеете право смотреть',
       message: 'Prosper LG TV plays whatever the playlist points to. Make sure you have the right to watch its channels, for example a playlist from your own TV or internet provider. Don’t use playlists that re-stream paid channels without permission.',
       confirm: 'I understand, add it',
       cancel: 'Отмена',
