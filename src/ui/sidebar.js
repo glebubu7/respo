@@ -29,7 +29,7 @@ export class Sidebar {
       return item;
     });
     this.el = h('nav', { class: 'sidebar nav-group nav-zone no-scroll' }, [
-      h('div', { class: 'brand' }, [brandMark(), h('span', { class: 'brand-word' }, 'Prosper LG TV')]),
+      h('div', { class: 'brand' }, [brandMark(), h('span', { class: 'brand-word' }, 'Respos')]),
       h('div', { class: 'nav-list' }, list),
     ]);
     onFocusChange((el) => {
