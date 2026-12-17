@@ -26,6 +26,7 @@ import { focus, pushLayer } from '../nav/focus.js';
 import { KEY, colorOf, directionOf, isEnter } from '../util/keys.js';
 import { bindLogo } from '../cache/logoCache.js';
 import { catalog } from '../catalog/catalog.js';
+import { getEpgWindow } from '../catalog/epgEngine.js';
 import { getSettings } from '../settings.js';
 import { addRecent, setFailed } from '../userdata.js';
 import { probe, describeStatus } from '../net/http.js';
@@ -63,6 +64,8 @@ export class PlayerScreen extends Screen {
     this.showStats = false;
     this.popControls = null;
     this.popError = null;
+    this.epgTimer = null;
+    this.epgRequest = 0;
 
     this.video = h('video', { class: 'player-video', autoplay: true, preload: 'auto' });
     this.tuneEl = h('div', { class: 'tune-overlay' });
@@ -92,6 +95,7 @@ export class PlayerScreen extends Screen {
     this.gen += 1;
     for (const k of Object.keys(this.timers)) clearTimeout(this.timers[k]);
     clearInterval(this.statsTimer);
+    this.stopEpgUpdates();
     this.stopVideo();
     if (this.popControls) this.popControls();
     if (this.popError) this.popError();
@@ -414,6 +418,74 @@ export class PlayerScreen extends Screen {
     this.statsTimer = setInterval(draw, 1000);
   }
 
+  /** Stops the lightweight EPG progress refresh while the menu is hidden. */
+  stopEpgUpdates() {
+    if (this.epgTimer) clearInterval(this.epgTimer);
+    this.epgTimer = null;
+    this.epgRequest += 1;
+  }
+
+  /** Draws the previous, current and upcoming programmes for the tuned channel. */
+  async updateEpgFooter() {
+    if (!this.popControls) return;
+    const ch = this.channel();
+    if (!ch) return;
+    const requestId = ++this.epgRequest;
+    const match = catalog.epgMatches && catalog.epgMatches[ch.k];
+    let windowData = null;
+    if (match && match.channelId) {
+      try {
+        windowData = await getEpgWindow(match.channelId, ch.n, Date.now(), 3);
+      } catch (error) {
+        // A guide read error must never interrupt live playback.
+      }
+    }
+    if (requestId !== this.epgRequest || !this.popControls) return;
+
+    const footer = h('div', { class: 'epg-footer' });
+    const items = [];
+    if (windowData && windowData.previous) items.push({ programme: windowData.previous, kind: 'previous', label: 'ПРЕДЫДУЩАЯ' });
+    if (windowData && windowData.current) items.push({ programme: windowData.current, kind: 'current', label: 'СЕЙЧАС' });
+    if (windowData && windowData.next) {
+      windowData.next.forEach((programme, index) => {
+        items.push({ programme, kind: 'next', label: index === 0 ? 'ДАЛЕЕ' : 'ПОЗЖЕ' });
+      });
+    }
+
+    if (!items.length) {
+      footer.appendChild(h('div', { class: 'epg-footer-empty' }, match
+        ? 'Для этого канала сейчас нет данных телепрограммы'
+        : 'Телепрограмма для этого канала не сопоставлена'));
+    } else {
+      const now = Date.now();
+      items.forEach((item) => {
+        const programme = item.programme;
+        const start = new Date(programme.start);
+        const stop = new Date(programme.stop);
+        const time = (date) => String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+        const card = h('div', { class: 'epg-programme ' + item.kind }, [
+          h('div', { class: 'epg-programme-label' }, item.label),
+          h('div', { class: 'epg-programme-time' }, time(start) + ' – ' + time(stop)),
+          h('div', { class: 'epg-programme-title' }, programme.title || 'Без названия'),
+          programme.desc ? h('div', { class: 'epg-programme-desc' }, programme.desc) : null,
+        ]);
+        if (item.kind === 'current') {
+          const duration = Math.max(1, programme.stop - programme.start);
+          const progress = Math.max(0, Math.min(100, ((now - programme.start) / duration) * 100));
+          card.appendChild(h('div', { class: 'epg-progress' }, h('div', {
+            class: 'epg-progress-value',
+            style: { width: progress + '%' },
+          })));
+        }
+        footer.appendChild(card);
+      });
+    }
+
+    const old = this.controlsEl.querySelector('.epg-footer');
+    if (old) old.parentNode.replaceChild(footer, old);
+    else this.controlsEl.appendChild(footer);
+  }
+
   /** Bottom menu (OK): favourite, stream choice, statistics, details. */
   openControls() {
     if (this.popControls) return;
@@ -470,12 +542,15 @@ export class PlayerScreen extends Screen {
     this.showBanner();
     this.clearTimer('banner'); // keep the banner while the menu is open
     this.popControls = pushLayer(this.controlsEl);
+    this.updateEpgFooter();
+    this.epgTimer = setInterval(() => this.updateEpgFooter(), 30000);
   }
 
   closeControls() {
     if (!this.popControls) return;
     const pop = this.popControls;
     this.popControls = null;
+    this.stopEpgUpdates();
     this.controlsEl.classList.remove('visible');
     pop();
     this.setTimer('banner', 1500, () => this.bannerEl.classList.remove('visible'));
