@@ -495,7 +495,11 @@ export class PlayerScreen extends Screen {
     const fav = isFav(ch);
     const buttons = [
       h('div', {
-        class: 'button focusable', 'data-autofocus': true,
+        class: 'button ghost focusable', 'data-autofocus': true,
+        onSelect: () => this.closeControls(),
+      }, [icon('close'), 'Закрыть']),
+      h('div', {
+        class: 'button focusable',
         onSelect: () => {
           toggleFav(ch);
           this.closeControls();
