@@ -1,5 +1,5 @@
 /**
- * Build script for Prosper LG TV.
+ * Build script for Respos.
  *
  * Bundles `src/main.js` and `src/styles/app.css` with esbuild into `dist/`,
  * transpiled down to Chromium 53 so the app runs on webOS 4.x (2018) TVs and
