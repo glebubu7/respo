@@ -162,7 +162,7 @@ export class НастройкиScreen extends Screen {
     } else if (action === 'details') {
       const updated = source.updatedAt ? new Date(source.updatedAt).toLocaleString() : 'ещё не обновлялся';
       const message = source.url + '\n\n' + (source.hasData
-        ? source.channels + ' каналов · ' + source.programmes + ' передач'
+        ? source.каналов + ' каналов · ' + source.передач + ' передач'
         : 'Данные ещё не загружены') + '\nПоследнее обновление: ' + updated;
       let close = null;
       const panel = h('div', { class: 'dialog-panel' }, [
@@ -191,16 +191,16 @@ export class НастройкиScreen extends Screen {
 
   /** Поиск and edit one explicit M3U → XMLTV channel mapping. */
   async editEpgMapping() {
-    if (!catalog.channels.length) {
+    if (!catalog.каналов.length) {
       toast('Сначала загрузите M3U-плейлист', 'error');
       return;
     }
-    const channels = catalog.channels.slice();
+    const каналов = catalog.каналов.slice();
     const selectedKey = await pickByПоиск({
       title: 'Выберите канал из плейлиста',
       search: async (query) => {
         const q = query.toLowerCase();
-        return channels.filter((channel) => {
+        return каналов.filter((channel) => {
           const haystack = [channel.n, channel.t, channel.g].join(' ').toLowerCase();
           return haystack.indexOf(q) >= 0;
         }).slice(0, 80).map((channel) => {
@@ -216,7 +216,7 @@ export class НастройкиScreen extends Screen {
       },
     });
     if (!selectedKey) return;
-    const channel = channels.find((item) => item.k === selectedKey);
+    const channel = каналов.find((item) => item.k === selectedKey);
     if (!channel) return;
 
     const mappings = getEpgMappings();
@@ -444,10 +444,10 @@ export class НастройкиScreen extends Screen {
       this.render();
     }));
 
-    section('TV guide (EPG)');
-    items.push(this.picker('epgRefresh', 'Update TV guide', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
-    items.push(this.row('epgRefreshNow', 'Update TV guide now', 'All enabled sources', async () => {
-      toast('Обновление TV guide…');
+    section('Телепрограмма (EPG)');
+    items.push(this.picker('epgRefresh', 'Обновить телепрограмму', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
+    items.push(this.row('epgRefreshNow', 'Обновить телепрограмму now', 'All enabled sources', async () => {
+      toast('Обновление Телепрограмма…');
       const results = await refreshAllEpgИсточники();
       await refreshCatalogEpgMatches();
       const ok = results.filter((item) => item.ok).length;
@@ -456,15 +456,15 @@ export class НастройкиScreen extends Screen {
       this.render();
     }));
     const epgMatchedCount = Object.keys(catalog.epgMatches || {}).length;
-    items.push(this.row('epgMapping', 'Сопоставление каналов EPG', epgMatchedCount + ' / ' + catalog.channels.length, () => this.editEpgMapping(),
+    items.push(this.row('epgMapping', 'Сопоставление каналов EPG', epgMatchedCount + ' / ' + catalog.каналов.length, () => this.editEpgMapping(),
       'OK — настроить вручную или исправить автоматическое сопоставление'));
     items.push(this.row('epgИсточники', 'Источники телепрограммы', listEpgИсточники().length + ' · управление', () => this.manageEpgИсточники(),
       'Добавить URL XMLTV, включить, отключить, обновить или удалить источник'));
     items.push(this.row('epgAddSource', 'Добавить источник EPG', 'XMLTV URL', () => this.addManualEpgSource()));
 
-    section('Hide channels');
-    items.push(this.toggle('hideGeo', 'Geo-blocked channels', 'Listed as only available in some countries'));
-    items.push(this.toggle('hidePartTime', 'Part-time channels', 'Listed as not on air 24/7'));
+    section('Hide каналов');
+    items.push(this.toggle('hideGeo', 'Geo-blocked каналов', 'Listed as only available in some countries'));
+    items.push(this.toggle('hidePartTime', 'Part-time каналов', 'Listed as not on air 24/7'));
     items.push(this.toggle('hideHeaders', 'Каналы needing special headers', 'Their streams ask for request headers the TV’s player can’t send'));
     items.push(this.toggle('hideFailed', 'Каналы that didn’t play last time', `${plural(failedCount())} marked`));
 
@@ -499,7 +499,7 @@ export class НастройкиScreen extends Screen {
       clearFailed();
       toast('Watch history cleared');
       this.render();
-    }, 'OK to clear recent channels and failed-channel marks'));
+    }, 'OK to clear recent каналов and failed-channel marks'));
     items.push(this.row('reset', 'Reset Respos', `${plural(favouriteCount(), 'favourite')}`, async () => {
       const ok = await confirmDialog({
         title: 'Reset everything?',
@@ -530,7 +530,7 @@ export class НастройкиScreen extends Screen {
         ]),
       ]);
       close = openModal(panel);
-    }, 'Credits, licence and where channels come from'));
+    }, 'Credits, licence and where каналов come from'));
     // Links open a QR code (and, on the TV, the browser): see ui/linkDialog.js.
     items.push(this.row('github', 'Source code on GitHub', 'github.com/glebubu7/respos', () => showLink({
       title: 'Respos on GitHub',
@@ -554,7 +554,7 @@ export class НастройкиScreen extends Screen {
     if (toFocus) focus(toFocus);
   }
 
-  onBack() {
+  onНазад() {
     openSection('live');
     return true;
   }
