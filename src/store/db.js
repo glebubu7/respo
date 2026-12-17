@@ -1,5 +1,5 @@
 /**
- * The app's one IndexedDB database, "prosperlgtv".
+ * The app's one IndexedDB database, "respos".
  *
  * Everything Prosper LG TV keeps on the TV's flash besides its small settings
  * lives here, in two stores, so it is easy to measure and to clear:
