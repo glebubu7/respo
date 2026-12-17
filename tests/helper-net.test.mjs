@@ -19,6 +19,54 @@ async function withServer(handler, run) {
   }
 }
 
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function makeZip(name, xml, method = 8) {
+  const nameBytes = Buffer.from(name, 'utf8');
+  const data = Buffer.from(xml, 'utf8');
+  const compressed = method === 8 ? zlib.deflateRawSync(data) : data;
+  const crc = crc32(data);
+  const local = Buffer.alloc(30 + nameBytes.length);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(0, 6);
+  local.writeUInt16LE(method, 8);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(compressed.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(nameBytes.length, 26);
+  nameBytes.copy(local, 30);
+
+  const central = Buffer.alloc(46 + nameBytes.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(0, 8);
+  central.writeUInt16LE(method, 10);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(compressed.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(nameBytes.length, 28);
+  nameBytes.copy(central, 46);
+
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(local.length, 16);
+  return Buffer.concat([local, compressed, central, end]);
+}
+
 function download(url, options) {
   return new Promise((resolve, reject) => {
     let text = '';
@@ -138,5 +186,35 @@ test('end-to-end: gzip download feeds the XMLTV parser in acknowledged chunks', 
     assert.equal(programmes.length, 1);
     assert.equal(programmes[0].item.title, 'Жаңалықтар');
     assert.equal(programmes[0].item.category, 'Новости');
+  });
+});
+
+
+test('extracts a deflated XMLTV file from a ZIP archive without relying on its URL', async () => {
+  const xml = '<tv><channel id="jtv"><display-name>JTV guide</display-name></channel></tv>';
+  const archive = makeZip('guide.jtv', xml, 8);
+  await withServer((req, res) => {
+    res.write(archive.subarray(0, 1));
+    setTimeout(() => res.end(archive.subarray(1)), 10);
+  }, async (url) => {
+    assert.equal(await download(url, { chunkChars: 9 }), xml);
+  });
+});
+
+test('extracts stored XMLTV entries from ZIP archives', async () => {
+  const xml = '<tv><channel id="stored"/></tv>';
+  const archive = makeZip('guide.xml', xml, 0);
+  await withServer((req, res) => res.end(archive), async (url) => {
+    assert.equal(await download(url), xml);
+  });
+});
+
+test('rejects ZIP entries with a failed CRC check', async () => {
+  const archive = makeZip('guide.xml', '<tv></tv>', 8);
+  // Corrupt the CRC in the central directory while keeping the archive readable.
+  const centralOffset = archive.readUInt32LE(16);
+  archive.writeUInt32LE(0, centralOffset + 16);
+  await withServer((req, res) => res.end(archive), async (url) => {
+    await assert.rejects(download(url), /CRC check failed/);
   });
 });
