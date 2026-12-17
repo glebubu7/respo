@@ -1,7 +1,7 @@
 {
   "name": "io.github.pustal.prosperlgtv.service",
-  "version": "1.1.0",
-  "description": "Downloads playlists from servers without CORS headers and diagnoses failed streams for Prosper LG TV.",
+  "version": "1.2.0",
+  "description": "Downloads playlists, diagnoses streams and serves the local phone setup page for Respos.",
   "main": "service.js",
   "private": true,
   "license": "GPL-3.0-or-later"
