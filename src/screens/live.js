@@ -78,9 +78,9 @@ export class ChannelsScreen extends Screen {
 
   /** What the grid shows when there is nothing to list. */
   emptyMessage() {
-    if (this.mode === 'favourites') return 'No favourites yet. Highlight a channel and press the Green button (or hold OK) to add it.';
-    if (this.mode === 'recent') return 'Channels you watch will appear here.';
-    return 'No channels match these filters.';
+    if (this.mode === 'favourites') return 'Пока нет избранного. Выберите канал и нажмите зелёную кнопку (или удерживайте OK), чтобы добавить его.';
+    if (this.mode === 'recent') return 'Здесь появятся каналы, которые вы смотрели.';
+    return 'Нет каналов, соответствующих фильтрам.';
   }
 
   mount() {
@@ -125,33 +125,33 @@ export class ChannelsScreen extends Screen {
     const t = this.toolbar;
     t.innerHTML = '';
     if (this.mode === 'live') {
-      t.appendChild(h('div', { class: 'button focusable', onSelect: () => this.openFilters() }, [icon('filter'), 'Filters']));
+      t.appendChild(h('div', { class: 'button focusable', onSelect: () => this.openFilters() }, [icon('filter'), 'Фильтры']));
       t.appendChild(h('div', {
         class: 'button ghost focusable',
         onSelect: () => this.refreshNow(),
-      }, [icon('refresh'), 'Update list']));
+      }, [icon('refresh'), 'Обновить список']));
     } else if (this.mode === 'recent') {
       t.appendChild(h('div', {
         class: 'button ghost focusable',
         onSelect: async () => {
           const ok = await confirmDialog({
-            title: 'Clear watch history?', confirm: 'Clear', safe: true,
+            title: 'Очистить историю просмотров?', confirm: 'Очистить', safe: true,
           });
           if (ok) clearRecent();
         },
-      }, 'Clear history'));
+      }, 'Очистить историю'));
     }
   }
 
   buildHints() {
     const parts = [
-      ['ok', 'Play'],
-      ['ok', 'Hold for options'],
-      ['green', this.mode === 'favourites' ? 'Remove favourite' : 'Favourite'],
+      ['ok', 'Смотреть'],
+      ['ok', 'Удерживайте для параметров'],
+      ['green', this.mode === 'favourites' ? 'Убрать из избранного' : 'В избранное'],
     ];
     if (this.mode === 'live') {
-      parts.push(['yellow', 'Filters']);
-      parts.push(['ch', 'Page up/down']);
+      parts.push(['yellow', 'Фильтры']);
+      parts.push(['ch', 'Переключение страниц']);
     }
     this.hintEl.innerHTML = '';
     for (const [key, label] of parts) {
@@ -235,7 +235,7 @@ export class ChannelsScreen extends Screen {
           h('div', {
             class: 'button primary focusable', 'data-autofocus': true,
             onSelect: () => openSection('sources'),
-          }, [icon('plus'), 'Add a playlist']),
+          }, [icon('plus'), 'Добавить плейлист']),
         ]);
       }
       if (this.grid.opts.empty !== this.noSourceEl) {
