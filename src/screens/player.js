@@ -27,12 +27,12 @@ import { KEY, colorOf, directionOf, isEnter } from '../util/keys.js';
 import { bindLogo } from '../cache/logoCache.js';
 import { catalog } from '../catalog/catalog.js';
 import { getEpgWindow } from '../catalog/epgEngine.js';
-import { getНастройки } from '../settings.js';
-import { addНедавно просмотренные, setFailed } from '../userdata.js';
+import { getSettings } from '../settings.js';
+import { addRecent, setFailed } from '../userdata.js';
 import { probe, describeStatus } from '../net/http.js';
 import { initials, qualityLabel } from '../ui/channelGrid.js';
 import {
-  describeStream, hostOf, isFav, lastСмотретьed, showChannelInfo, toggleFav,
+  describeStream, hostOf, isFav, lastPlayed, showChannelInfo, toggleFav,
 } from '../ui/channelActions.js';
 import { chooseOption, toast } from '../ui/overlay.js';
 
@@ -40,13 +40,13 @@ import { chooseOption, toast } from '../ui/overlay.js';
 const BANNER_MS = 5000;
 /** A playing stream that buffers this long (ms) is reloaded once. */
 const STALL_MS = 15000;
-/** Zapping waits this long (ms) after the last key so quick presses skip каналов. */
+/** Zapping waits this long (ms) after the last key so quick presses skip channels. */
 const ZAP_DELAY_MS = 450;
 
 /** Stream that worked last for each channel this session (key → index). */
 const workingStream = new Map();
 
-export class СмотретьerScreen extends Screen {
+export class PlayerScreen extends Screen {
   /**
    * @param {{list: Object[], index: number}} item  the list to zap through
    * @param {{stream?: number}} [extra]  start with this stream
@@ -117,7 +117,7 @@ export class СмотретьerScreen extends Screen {
 
   bindVideoEvents() {
     const v = this.video;
-    v.addEventListener('playing', () => this.onСмотретьing());
+    v.addEventListener('playing', () => this.onPlaying());
     v.addEventListener('waiting', () => this.onWaiting());
     v.addEventListener('stalled', () => this.onWaiting());
     v.addEventListener('timeupdate', () => this.onProgress());
@@ -150,7 +150,7 @@ export class СмотретьerScreen extends Screen {
   tuneChannel() {
     const ch = this.channel();
     if (!ch) return;
-    lastСмотретьed.key = ch.k;
+    lastPlayed.key = ch.k;
     this.hideError();
     this.attempts = [];
     this.tried = new Set();
@@ -215,13 +215,13 @@ export class СмотретьerScreen extends Screen {
       return;
     }
     const gen = this.gen;
-    const seconds = getНастройки().tuneTimeout || 15;
+    const seconds = getSettings().tuneTimeout || 15;
     this.setTimer('tune', seconds * 1000, () => {
       if (gen === this.gen && !this.tuned) this.fail('timeout', 0);
     });
   }
 
-  onСмотретьing() {
+  onPlaying() {
     this.clearTimer('stall');
     this.bufferEl.classList.remove('visible');
     if (this.tuned) return;
@@ -231,7 +231,7 @@ export class СмотретьerScreen extends Screen {
     const ch = this.channel();
     const src = catalog.source ? catalog.source.id : '';
     workingStream.set(ch.k, this.streamIndex);
-    addНедавно просмотренные(src, ch);
+    addRecent(src, ch);
     setFailed(src, ch.k, false);
     this.updateStats();
   }
@@ -374,7 +374,7 @@ export class СмотретьerScreen extends Screen {
     if (ch.q) badges.push(h('span', { class: 'badge' }, qualityLabel(ch.q)));
     if (ch.g) badges.push(h('span', { class: 'badge warn' }, 'Geo-blocked'));
     if (ch.p) badges.push(h('span', { class: 'badge' }, 'Part-time'));
-    if (isFav(ch)) badges.push(h('span', { class: 'badge fav' }, '♥ В избранное'));
+    if (isFav(ch)) badges.push(h('span', { class: 'badge fav' }, '♥ Favourite'));
     this.bannerEl.innerHTML = '';
     this.bannerEl.appendChild(this.logoBox(ch, 'banner-logo'));
     this.bannerEl.appendChild(h('div', { class: 'banner-text' }, [
@@ -382,7 +382,7 @@ export class СмотретьerScreen extends Screen {
       h('div', { class: 'banner-name' }, ch.n),
       meta ? h('div', { class: 'banner-meta' }, meta) : null,
       h('div', { class: 'banner-badges' }, badges),
-      h('div', { class: 'banner-hint' }, 'OK menu · ▲▼ каналов · Green favourite · Blue stats · Назад to list'),
+      h('div', { class: 'banner-hint' }, 'OK menu · ▲▼ channels · Green favourite · Blue stats · Back to list'),
     ]));
     this.bannerEl.classList.add('visible');
     this.setTimer('banner', BANNER_MS, () => this.bannerEl.classList.remove('visible'));
@@ -426,7 +426,7 @@ export class СмотретьerScreen extends Screen {
     this.epgRequest += 1;
   }
 
-  /** Draws the previous, current and upcoming передач for the tuned channel. */
+  /** Draws the previous, current and upcoming programmes for the tuned channel. */
   async updateEpgFooter() {
     if (!this.popControls) return;
     const ch = this.channel();
@@ -505,7 +505,7 @@ export class СмотретьerScreen extends Screen {
           this.closeControls();
           this.showBanner();
         },
-      }, [icon(fav ? 'heartFilled' : 'heart'), fav ? 'Убрать из избранного' : 'В избранное']),
+      }, [icon(fav ? 'heartFilled' : 'heart'), fav ? 'Remove favourite' : 'Favourite']),
     ];
     if (ch.s.length > 1) {
       buttons.push(h('div', {
@@ -573,7 +573,7 @@ export class СмотретьerScreen extends Screen {
         onSelect: () => this.tuneChannel(),
       }, [icon('refresh'), 'Try again']),
       this.list.length > 1 ? h('div', { class: 'button focusable', onSelect: () => this.zap(1) }, 'Next channel') : null,
-      h('div', { class: 'button ghost focusable', onSelect: () => this.router.back() }, 'Назад to list'),
+      h('div', { class: 'button ghost focusable', onSelect: () => this.router.back() }, 'Back to list'),
     ]);
     this.errorEl.innerHTML = '';
     this.errorEl.appendChild(h('div', { class: 'dialog-panel error-panel' }, [
@@ -630,7 +630,7 @@ export class СмотретьerScreen extends Screen {
         else if (ch.$h) message = `The provider refused the connection (HTTP ${info.status}). This channel asks for request headers the TV’s player can’t send.`;
         else message = describeStatus(info.status);
       } else if (info.status === 404 || info.status === 410) {
-        message = `The stream is offline (HTTP ${info.status}). Каналы in public lists come and go; updating the list may help.`;
+        message = `The stream is offline (HTTP ${info.status}). Channels in public lists come and go; updating the list may help.`;
       } else if (info.status >= 400) {
         message = describeStatus(info.status);
       } else if (info.html) {
@@ -645,7 +645,7 @@ export class СмотретьerScreen extends Screen {
       message = 'The stream’s server didn’t respond. It may be offline.';
     }
     if (!message) {
-      if (last.reason === 'timeout') message = `The stream didn’t start within ${getНастройки().tuneTimeout || 15} seconds.`;
+      if (last.reason === 'timeout') message = `The stream didn’t start within ${getSettings().tuneTimeout || 15} seconds.`;
       else if (last.reason === 'decode') message = 'The TV couldn’t decode this stream.';
       else message = 'The stream couldn’t be opened. It may be offline, blocked in your region, or in a format the TV can’t play.';
       if (ch.g) notes.push('It’s listed as geo-blocked, so it may not be available in your country.');
@@ -693,7 +693,7 @@ export class СмотретьerScreen extends Screen {
       return true;
     }
     if (e.keyCode === KEY.PLAY_PAUSE || e.keyCode === KEY.PAUSE || e.keyCode === KEY.PLAY) {
-      // Телеканалы can't pause on webOS without timeshift; show where we are.
+      // Live TV can't pause on webOS without timeshift; show where we are.
       this.showBanner();
       return true;
     }
@@ -704,7 +704,7 @@ export class СмотретьerScreen extends Screen {
     return false;
   }
 
-  onНазад() {
+  onBack() {
     if (this.popControls) {
       this.closeControls();
       return true;
