@@ -347,7 +347,8 @@ export class PlayerScreen extends Screen {
   logoBox(ch, cls) {
     const img = h('img', { class: 'tile-logo', alt: '' });
     const box = h('div', { class: `tile-plate ${cls || ''}` }, [h('span', { class: 'tile-initials' }, initials(ch.n)), img]);
-    bindLogo(img, ch.l);
+    const epgLogo = catalog.epgMatches && catalog.epgMatches[ch.k] ? catalog.epgMatches[ch.k].icon : '';
+    bindLogo(img, ch.l || epgLogo);
     return box;
   }
 
