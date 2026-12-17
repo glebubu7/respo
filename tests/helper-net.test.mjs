@@ -212,7 +212,8 @@ test('extracts stored XMLTV entries from ZIP archives', async () => {
 test('rejects ZIP entries with a failed CRC check', async () => {
   const archive = makeZip('guide.xml', '<tv></tv>', 8);
   // Corrupt the CRC in the central directory while keeping the archive readable.
-  const centralOffset = archive.readUInt32LE(16);
+  const eocdOffset = archive.length - 22;
+  const centralOffset = archive.readUInt32LE(eocdOffset + 16);
   archive.writeUInt32LE(0, centralOffset + 16);
   await withServer((req, res) => res.end(archive), async (url) => {
     await assert.rejects(download(url), /CRC check failed/);
