@@ -1412,3 +1412,30 @@ body.no-sidebar .content {
 @keyframes pulse {
   50% { opacity: 0.3; }
 }
+
+
+/* Phone setup QR panel */
+.phone-setup-panel {
+  max-width: 34rem;
+  text-align: center;
+}
+.phone-setup-qr {
+  display: block;
+  width: 15rem;
+  height: 15rem;
+  margin: 1rem auto;
+  padding: .5rem;
+  background: #fff;
+  border-radius: .5rem;
+}
+.phone-setup-url {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  color: var(--signal, #42d6a4);
+  font-size: .8rem;
+}
+.phone-setup-status {
+  min-height: 1.5rem;
+  color: var(--signal, #42d6a4);
+}
