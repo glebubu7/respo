@@ -386,7 +386,7 @@ export class SettingsScreen extends Screen {
       // Rebuild EPG matches after every playlist/EPG change and redraw the
       // currently visible screen without requiring a TV restart.
       await refreshCatalogEpgMatches();
-      if (this.isMounted && this.isMounted()) this.render();
+      this.render();
     };
 
     const poll = async () => {
