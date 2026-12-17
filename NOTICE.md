@@ -2,13 +2,13 @@
 
 ## ProsperoTV
 
-Prosper LG TV is an adaptation, for LG webOS TVs, of **ProsperoTV**:
+Respos is an adaptation, for LG webOS TVs, of **ProsperoTV**:
 
 - Project: https://github.com/blackbearreloaded/ProsperoTV
 - Author: blackbearreloaded and ProsperoTV contributors
 - Licence: GNU General Public License v3.0 or later
 
-Prosper LG TV's code is a new JavaScript implementation for the webOS web runtime. It does not contain ProsperoTV's C/C++ sources, its PS5 runtime, its interface artwork, fonts or icons. It does follow ProsperoTV's product design and behaviour, documented in ProsperoTV's README and sources (notably `src/iptv_catalog.cpp`, `src/iptv_app.cpp` and `src/iptv_player.cpp`):
+Respos's code is a new JavaScript implementation for the webOS web runtime. It does not contain ProsperoTV's C/C++ sources, its PS5 runtime, its interface artwork, fonts or icons. It does follow ProsperoTV's product design and behaviour, documented in ProsperoTV's README and sources (notably `src/iptv_catalog.cpp`, `src/iptv_app.cpp` and `src/iptv_player.cpp`):
 
 - the offline-first, last-good catalog of M3U playlists;
 - the extended-M3U attributes it honours (`tvg-*`, `group-title`, `#EXTVLCOPT` user agent and referrer);
@@ -18,11 +18,11 @@ Prosper LG TV's code is a new JavaScript implementation for the webOS web runtim
 - the playback statistics overlay;
 - the decision not to support DRM.
 
-Because Prosper LG TV is based on ProsperoTV's design, it uses the same licence, GPL-3.0-or-later (the `LICENSE` file is identical to ProsperoTV's), so it can be treated as a derivative work. Prosper LG TV is not affiliated with or endorsed by ProsperoTV's authors. Problems with Prosper LG TV should be reported to Prosper LG TV (https://github.com/pustal/ProsperLGTV), not to ProsperoTV.
+Because Respos is based on ProsperoTV's design, it uses the same licence, GPL-3.0-or-later (the `LICENSE` file is identical to ProsperoTV's), so it can be treated as a derivative work. Respos is not affiliated with or endorsed by ProsperoTV's authors. Respos is maintained at https://github.com/glebubu7/respos and is not affiliated with ProsperoTV's authors.
 
 ## Stash for webOS
 
-The spatial navigation engine (`src/nav/focus.js`), screen router (`src/ui/router.js`), dialogs (`src/ui/overlay.js`), DOM helpers (`src/util/dom.js`), key codes (`src/util/keys.js`), polyfills and build/TV scripts come from the same author's Stash for webOS (https://github.com/pustal/StashWebOS), and are licensed here, by their author, under GPL-3.0-or-later like the rest of Prosper LG TV. The link/QR dialog (`src/ui/linkDialog.js`) comes from the same project.
+The spatial navigation engine (`src/nav/focus.js`), screen router (`src/ui/router.js`), dialogs (`src/ui/overlay.js`), DOM helpers (`src/util/dom.js`), key codes (`src/util/keys.js`), polyfills and build/TV scripts come from the same author's Stash for webOS (https://github.com/pustal/StashWebOS), and are licensed here, by their author, under GPL-3.0-or-later like the rest of Respos. The link/QR dialog (`src/ui/linkDialog.js`) comes from the same project.
 
 ## Country names
 
@@ -42,4 +42,4 @@ The app icon and splash screen are original artwork drawn by `scripts/make-icons
 
 ## Trademarks
 
-Channel names and logos belong to their owners and are displayed only to identify channels. LG and webOS are trademarks of LG Electronics Inc. PlayStation and PS5 are trademarks of Sony Interactive Entertainment Inc. Prosper LG TV is not affiliated with, endorsed or sponsored by any of them.
+Channel names and logos belong to their owners and are displayed only to identify channels. LG and webOS are trademarks of LG Electronics Inc. PlayStation and PS5 are trademarks of Sony Interactive Entertainment Inc. Respos is not affiliated with, endorsed or sponsored by any of them.
