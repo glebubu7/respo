@@ -1,7 +1,7 @@
 /**
  * The app's one IndexedDB database, "respos".
  *
- * Everything Prosper LG TV keeps on the TV's flash besides its small settings
+ * Everything Respos keeps on the TV's flash besides its small settings
  * lives here, in two stores, so it is easy to measure and to clear:
  *
  * - `catalogs`: the last channel list that loaded successfully, one record
@@ -13,7 +13,7 @@
  * localStorage (see settings.js and userdata.js).
  */
 
-const DB_NAME = 'prosperlgtv';
+const DB_NAME = 'respos';
 const DB_VERSION = 4;
 
 /** @type {Promise<IDBDatabase|null>|null} */
