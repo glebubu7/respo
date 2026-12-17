@@ -106,7 +106,7 @@ test('accepts external and internal DOCTYPE declarations without resolving entit
   const parser = new XmltvParser({
     onChannel: (item) => channels.push(item),
   });
-  parser.feed('<?xml version="1.0"?>\\n<!DOCTYPE tv SYSTEM "http://example.invalid/xmltv.dtd">\\n<tv><channel id="x"><display-name>News</display-name></channel></tv>');
+  parser.feed('<?xml version="1.0"?>\n<!DOCTYPE tv SYSTEM "http://example.invalid/xmltv.dtd">\\n<tv><channel id="x"><display-name>News</display-name></channel></tv>');
   assert.deepEqual(parser.finish(), { channels: 1, programmes: 0 });
   assert.equal(channels[0].names[0], 'News');
 
