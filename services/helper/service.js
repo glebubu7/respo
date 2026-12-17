@@ -1,29 +1,16 @@
 /**
- * webOS JS service entry point: Prosper LG TV's network helper, on the luna bus
- * as luna://io.github.pustal.prosperlgtv.service/<method>.
+ * webOS JS service: network helper and phone setup server.
  *
- * Methods
- * -------
- * fetchText  { url, maxBytes?, subscribe: true }
- *            Downloads a playlist from a server that doesn't send CORS
- *            headers (which a web app may not read). Answers several times:
- *              { returnValue: true, chunk: "<text>", seq: n }
- *              { returnValue: true, done: true, seq: n }
- *            or { returnValue: false, errorCode, errorText, status }.
- *            Chunks keep each luna message small.
- *
- * probe      { url, userAgent? }
- *            Reports what a stream address returns, so the app can explain a
- *            failed channel: { returnValue: true, status, type, html, drm }
- *            or { returnValue: false, errorCode, errorText }.
- *
- * The web app calls these from src/net/http.js. Nothing is written to disk.
+ * The phone setup server is started only while the TV app's setup panel is
+ * open. It binds to the LAN, uses a random per-session token and queues
+ * changes for the app to validate and apply through the existing data stores.
  */
 'use strict';
 
 var Service = require('webos-service');
 var pkg = require('./package.json');
 var net = require('./net');
+var lan = require('./lan');
 
 var service = new Service(pkg.name);
 
@@ -43,8 +30,6 @@ service.register('fetchText', function (message) {
     message.respond({ returnValue: false, errorCode: 'params', errorText: 'An address is required.' });
     return;
   }
-  // The call is a subscription (subscribe: true), which also keeps the
-  // service from idling out while the download runs.
   var seq = 0;
   net.fetchText(p.url, { maxBytes: p.maxBytes }, function (chunk) {
     seq += 1;
@@ -102,8 +87,6 @@ service.register('ackEpg', function (message) {
   var key = String(p.transferId || '') + ':' + String(p.seq || '');
   var resume = pendingEpgAcks[key];
   message.respond({ returnValue: true });
-  // Let the one-shot ack reach the app before the subscription emits another
-  // chunk; this keeps async chunk handlers strictly sequential.
   if (resume) setImmediate(resume);
 });
 
@@ -121,4 +104,44 @@ service.register('probe', function (message) {
     result.returnValue = true;
     message.respond(result);
   });
+});
+
+/** Starts the short-lived LAN setup server and returns its local address. */
+service.register('startSetupServer', function (message) {
+  lan.start(service, function (err, info) {
+    if (err) {
+      fail(message, err);
+      return;
+    }
+    message.respond({
+      returnValue: true,
+      port: info.port,
+      token: info.token,
+      addresses: info.addresses
+    });
+  });
+});
+
+/** Stops the LAN server and releases its Activity Manager keep-alive. */
+service.register('stopSetupServer', function (message) {
+  lan.stop(function () {
+    message.respond({ returnValue: true });
+  });
+});
+
+/** Publishes the current app-owned source lists for the phone page. */
+service.register('publishSetupState', function (message) {
+  lan.publish(message.payload || {});
+  message.respond({ returnValue: true });
+});
+
+/** Hands queued phone changes to the TV app. */
+service.register('takeSetupActions', function (message) {
+  message.respond({ returnValue: true, actions: lan.takeActions() });
+});
+
+/** Reports whether the TV app applied a phone change. */
+service.register('completeSetupAction', function (message) {
+  lan.completeAction(message.payload || {});
+  message.respond({ returnValue: true });
 });
