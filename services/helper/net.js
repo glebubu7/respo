@@ -167,9 +167,124 @@ function fetchText(url, opts, onChunk, cb) {
 
 
 /**
- * Downloads XMLTV, including a gzip-compressed XMLTV file.
- * Gzip is detected by its magic bytes, not by the URL extension.
- * The response is decompressed as a stream and sent in bounded text chunks.
+ * Extracts the first XMLTV-like file from a ZIP archive.
+ *
+ * This deliberately supports the ZIP subset used by public TV guides:
+ * single-disk archives, stored entries and raw-DEFLATE entries. ZIP64 and
+ * encrypted entries are rejected with a useful error instead of being fed
+ * to the XML parser as binary garbage.
+ */
+function zipError(message) {
+  return netError('http', 'Invalid EPG ZIP archive: ' + message);
+}
+
+var crcTable = null;
+function crc32(buffer) {
+  if (!crcTable) {
+    crcTable = [];
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[n] = c >>> 0;
+    }
+  }
+  var crc = 0xffffffff;
+  for (var i = 0; i < buffer.length; i++) {
+    crc = crcTable[(crc ^ buffer[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function extractZipXml(archive, maxBytes) {
+  var min = Math.max(0, archive.length - 65557);
+  var eocd = -1;
+  for (var p = archive.length - 22; p >= min; p--) {
+    if (archive.readUInt32LE(p) === 0x06054b50) { eocd = p; break; }
+  }
+  if (eocd < 0 || eocd + 22 > archive.length) throw zipError('end record was not found.');
+  var disk = archive.readUInt16LE(eocd + 4);
+  var centralDisk = archive.readUInt16LE(eocd + 6);
+  var diskEntries = archive.readUInt16LE(eocd + 8);
+  var totalEntries = archive.readUInt16LE(eocd + 10);
+  var centralSize = archive.readUInt32LE(eocd + 12);
+  var centralOffset = archive.readUInt32LE(eocd + 16);
+  var commentLength = archive.readUInt16LE(eocd + 20);
+  if (disk || centralDisk || diskEntries !== totalEntries) throw zipError('multi-disk archives are not supported.');
+  if (totalEntries === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) {
+    throw zipError('ZIP64 archives are not supported.');
+  }
+  if (eocd + 22 + commentLength > archive.length
+      || centralOffset + centralSize > eocd) throw zipError('central directory is truncated.');
+
+  var cursor = centralOffset;
+  var selected = null;
+  var fallback = null;
+  for (var i = 0; i < totalEntries; i++) {
+    if (cursor + 46 > archive.length || archive.readUInt32LE(cursor) !== 0x02014b50) {
+      throw zipError('central directory entry is damaged.');
+    }
+    var flags = archive.readUInt16LE(cursor + 8);
+    var method = archive.readUInt16LE(cursor + 10);
+    var crc = archive.readUInt32LE(cursor + 16);
+    var compressedSize = archive.readUInt32LE(cursor + 20);
+    var uncompressedSize = archive.readUInt32LE(cursor + 24);
+    var nameLength = archive.readUInt16LE(cursor + 28);
+    var extraLength = archive.readUInt16LE(cursor + 30);
+    var entryCommentLength = archive.readUInt16LE(cursor + 32);
+    var localOffset = archive.readUInt32LE(cursor + 42);
+    var entryEnd = cursor + 46 + nameLength + extraLength + entryCommentLength;
+    if (entryEnd > archive.length) throw zipError('central directory entry is truncated.');
+    var name = archive.slice(cursor + 46, cursor + 46 + nameLength).toString('utf8');
+    var isDirectory = /\/$/.test(name);
+    if (!isDirectory) {
+      var candidate = {
+        name: name, flags: flags, method: method, crc: crc,
+        compressedSize: compressedSize, uncompressedSize: uncompressedSize,
+        localOffset: localOffset
+      };
+      if (!fallback) fallback = candidate;
+      if (/\.(xml|xmltv|jtv)$/i.test(name)) {
+        selected = candidate;
+        break;
+      }
+    }
+    cursor = entryEnd;
+  }
+  var entry = selected || fallback;
+  if (!entry) throw zipError('no file was found inside the archive.');
+  if (entry.flags & 1) throw zipError('encrypted entries are not supported.');
+  if (entry.compressedSize === 0xffffffff || entry.uncompressedSize === 0xffffffff
+      || entry.localOffset === 0xffffffff) throw zipError('ZIP64 entries are not supported.');
+  if (entry.uncompressedSize > maxBytes) throw netError('too-big', 'The EPG file is too large.');
+  if (entry.localOffset + 30 > archive.length
+      || archive.readUInt32LE(entry.localOffset) !== 0x04034b50) {
+    throw zipError('local file header is damaged.');
+  }
+  var localNameLength = archive.readUInt16LE(entry.localOffset + 26);
+  var localExtraLength = archive.readUInt16LE(entry.localOffset + 28);
+  var dataStart = entry.localOffset + 30 + localNameLength + localExtraLength;
+  var dataEnd = dataStart + entry.compressedSize;
+  if (dataEnd > archive.length) throw zipError('compressed file data is truncated.');
+  var compressed = archive.slice(dataStart, dataEnd);
+  var output;
+  try {
+    if (entry.method === 0) output = Buffer.from(compressed);
+    else if (entry.method === 8) output = zlib.inflateRawSync(compressed, { maxOutputLength: maxBytes });
+    else throw zipError('compression method ' + entry.method + ' is not supported.');
+  } catch (e) {
+    if (e && e.code === 'too-big') throw netError('too-big', 'The EPG file is too large.');
+    if (e && e.code === 'http') throw e;
+    throw zipError('the XML file could not be decompressed.');
+  }
+  if (output.length !== entry.uncompressedSize) throw zipError('uncompressed size does not match.');
+  if (crc32(output) !== entry.crc) throw zipError('CRC check failed.');
+  return output;
+}
+
+/**
+ * Downloads XMLTV as plain XML, GZIP, or a ZIP containing XMLTV.
+ * Compression is detected from magic bytes, not from the URL extension.
+ * GZIP remains streamed; ZIP is integrity-checked before XML is delivered.
  */
 function fetchEpg(url, opts, onChunk, cb) {
   var maxBytes = opts.maxBytes || 80 * 1024 * 1024;
@@ -269,10 +384,50 @@ function fetchEpg(url, opts, onChunk, cb) {
       decided = true;
       source.pause();
 
-      var pass = new PassThrough();
       var isGzip = first.length >= 2 && first[0] === 0x1f && first[1] === 0x8b;
-      var output = isGzip ? pass.pipe(zlib.createGunzip()) : pass;
+      var isZip = first.length >= 4 && first[0] === 0x50 && first[1] === 0x4b
+        && (first[2] === 0x03 || first[2] === 0x05 || first[2] === 0x07);
+      var pass = new PassThrough();
 
+      if (isZip) {
+        var zipParts = [first];
+        var zipBytes = first.length;
+        function finishZip(error) {
+          if (finished) return;
+          if (error) { finish(error); return; }
+          var xml;
+          try {
+            xml = extractZipXml(Buffer.concat(zipParts, zipBytes), maxBytes);
+          } catch (e) {
+            finish(e);
+            return;
+          }
+          zipParts = [];
+          consume(pass);
+          pass.end(xml);
+        }
+        if (sourceEnded) {
+          finishZip(null);
+        } else {
+          source.on('data', function (data) {
+            if (finished) return;
+            zipBytes += data.length;
+            if (zipBytes > maxBytes) {
+              finish(netError('too-big', 'The EPG ZIP archive is too large.'));
+              return;
+            }
+            zipParts.push(data);
+          });
+          source.on('end', function () { finishZip(null); });
+          source.on('error', function (e) {
+            finish(netError('network', e.code || e.message));
+          });
+          source.resume();
+        }
+        return;
+      }
+
+      var output = isGzip ? pass.pipe(zlib.createGunzip()) : pass;
       consume(output);
       pass.write(first);
       if (sourceEnded) pass.end();
