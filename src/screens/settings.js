@@ -532,7 +532,7 @@ export class SettingsScreen extends Screen {
       close = openModal(panel);
     }, 'Credits, licence and where channels come from'));
     // Links open a QR code (and, on the TV, the browser): see ui/linkDialog.js.
-    items.push(this.row('github', 'Source code on GitHub', 'github.com/pustal/ProsperLGTV', () => showLink({
+    items.push(this.row('github', 'Source code on GitHub', 'github.com/glebubu7/respos', () => showLink({
       title: 'Respos on GitHub',
       text: 'Source code, releases and issues.',
       url: PROJECT,
