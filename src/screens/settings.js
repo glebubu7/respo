@@ -319,15 +319,11 @@ export class SettingsScreen extends Screen {
     }
 
     let close = null;
-    let timer = null;
-    let stopped = false;
     let polling = false;
-    const status = h('p', { class: 'phone-setup-status' }, 'Ожидание подключения телефона…');
+    const status = h('p', { class: 'phone-setup-status' }, 'Сервер Respos доступен в локальной сети.');
     const stop = () => {
-      if (stopped) return;
-      stopped = true;
-      if (timer) clearInterval(timer);
-      lunaCall('stopSetupServer', {}, 5000).catch(() => {});
+      // Closing this dialog must not revoke the QR token or stop the LAN
+      // service. The phone connection remains available until explicitly reset.
     };
     const panel = h('div', { class: 'dialog-panel phone-setup-panel' }, [
       h('h2', { class: 'dialog-title' }, 'Настройка Respos с телефона'),
@@ -335,7 +331,7 @@ export class SettingsScreen extends Screen {
       qrImage || h('p', { class: 'settings-note' }, 'QR-код недоступен. Открой адрес вручную:'),
       h('p', { class: 'phone-setup-url' }, address),
       status,
-      h('p', { class: 'settings-note' }, 'Оставь это окно открытым, пока меняешь источники. Сервер выключится при закрытии окна.'),
+      h('p', { class: 'settings-note' }, 'После сканирования QR-кода управление останется доступным, даже если закрыть это окно. Доступ действует, пока ты не сбросишь подключение.'),
       h('div', { class: 'dialog-actions' }, [
         h('div', { class: 'button primary focusable', 'data-autofocus': true, onSelect: () => { stop(); close(); } }, 'Готово'),
       ]),
@@ -415,7 +411,7 @@ export class SettingsScreen extends Screen {
 
     try {
       await publish();
-      timer = setInterval(poll, 1200);
+      if (!this.phoneSetupPollTimer) this.phoneSetupPollTimer = setInterval(poll, 1200);
       poll();
     } catch (error) {
       status.textContent = 'Не удалось подготовить список источников: ' + (error.message || error);
