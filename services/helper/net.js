@@ -175,7 +175,7 @@ function fetchText(url, opts, onChunk, cb) {
  * to the XML parser as binary garbage.
  */
 function zipError(message) {
-  return netError('http', 'Invalid EPG ZIP archive: ' + message);
+  return netError('archive', 'Invalid EPG ZIP archive: ' + message);
 }
 
 var crcTable = null;
@@ -196,6 +196,7 @@ function crc32(buffer) {
 }
 
 function extractZipXml(archive, maxBytes) {
+  if (archive.length < 22) throw zipError('file is too short.');
   var min = Math.max(0, archive.length - 65557);
   var eocd = -1;
   for (var p = archive.length - 22; p >= min; p--) {
