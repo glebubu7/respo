@@ -360,6 +360,18 @@ export async function getEpgChannelList() {
   return output;
 }
 
+/** Deletes the active metadata and stored generation for a removed source. */
+export async function removeEpgSourceData(sourceId) {
+  if (!sourceId) return false;
+  const meta = await getMeta('active:' + sourceId);
+  if (meta && meta.generation) await removeGeneration(sourceId, meta.generation);
+  const result = await transaction('epgMeta', 'readwrite', (tx) => {
+    tx.objectStore('epgMeta').delete('active:' + sourceId);
+    return true;
+  });
+  return result === true;
+}
+
 /** Convenience query: read a channel's programmes and select its time window. */
 export async function getEpgWindow(channelId, channelName, now, futureCount) {
   const programmes = await getEpgProgrammes(channelId);
