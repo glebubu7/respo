@@ -18,7 +18,7 @@ import {
 } from '../userdata.js';
 import { clearLogoCache, logoStats } from '../cache/logoCache.js';
 import {
-  chooseOption, confirmDialog, openModal, pickBySearch, toast,
+  chooseOption, confirmDialog, openModal, pickBySearch, promptText, toast,
 } from '../ui/overlay.js';
 import { formatBytes, plural } from '../util/format.js';
 import { openSection } from '../ui/navigate.js';
@@ -26,7 +26,10 @@ import {
   KOFI, PROJECT, UPSTREAM, aboutContent,
 } from './about.js';
 import { showLink } from '../ui/linkDialog.js';
-import { getEpgChannelList } from '../catalog/epgEngine.js';
+import { getEpgChannelList, getEpgStatus, refreshEpgSource, removeEpgSourceData } from '../catalog/epgEngine.js';
+import { addEpgSource, listEpgSources, setEpgSourceEnabled, removeEpgSource } from '../catalog/epgSources.js';
+import { refreshAllEpgSources } from '../catalog/epgScheduler.js';
+import { refreshCatalogEpgMatches } from '../catalog/catalog.js';
 import { getEpgMappings, setEpgMapping, removeEpgMapping } from '../catalog/epgMatch.js';
 
 export class SettingsScreen extends Screen {
@@ -80,6 +83,109 @@ export class SettingsScreen extends Screen {
       updateSettings({ [key]: v });
       setTimeout(() => this.render(), 50);
     }, hint);
+  }
+
+  /** Add a user-managed XMLTV URL. */
+  async addManualEpgSource() {
+    const url = await promptText({ title: 'Адрес XMLTV (URL)', placeholder: 'https://example.com/epg.xml или .gz', type: 'url', confirm: 'Далее' });
+    if (url === undefined) return;
+    const name = await promptText({ title: 'Название источника', placeholder: 'Например, Основная телепрограмма', confirm: 'Добавить' });
+    if (name === undefined) return;
+    try {
+      const source = addEpgSource(name, url);
+      toast('Источник добавлен: ' + source.name);
+      this.render();
+      const refreshNow = await confirmDialog({ title: 'Загрузить телепрограмму сейчас?', message: source.url, confirm: 'Загрузить', cancel: 'Позже' });
+      if (refreshNow) {
+        toast('Загружаю EPG…');
+        try {
+          await refreshEpgSource(source.id);
+          await refreshCatalogEpgMatches();
+          toast('Телепрограмма загружена');
+        } catch (error) {
+          toast('Ошибка EPG: ' + (error.message || error), 'error');
+        }
+      }
+    } catch (error) {
+      toast(error.message || String(error), 'error');
+    }
+    this.render();
+  }
+
+  /** Manage one configured source without disturbing other playlists/sources. */
+  async manageEpgSources() {
+    const statuses = await getEpgStatus();
+    if (!statuses.length) {
+      toast('Источников EPG пока нет');
+      return;
+    }
+    const selectedId = await chooseOption({
+      title: 'Источники телепрограммы',
+      options: statuses.map((source) => ({
+        label: source.name,
+        value: source.id,
+        hint: (source.kind === 'manual' ? 'Ручной' : 'Из плейлиста')
+          + (source.enabled === false ? ' · выключен' : ' · включён')
+          + (source.hasData ? ' · данные загружены' : ' · нет данных'),
+      })),
+    });
+    if (!selectedId) return;
+    const source = statuses.find((item) => item.id === selectedId);
+    if (!source) return;
+    const action = await chooseOption({
+      title: source.name,
+      options: [
+        { label: source.enabled === false ? 'Включить источник' : 'Отключить источник', value: 'toggle' },
+        { label: 'Обновить этот источник', value: 'refresh' },
+        { label: 'Показать подробности', value: 'details' },
+        { label: 'Удалить источник', value: 'delete' },
+      ],
+    });
+    if (!action) return;
+    if (action === 'toggle') {
+      setEpgSourceEnabled(source.id, source.enabled === false);
+      toast(source.enabled === false ? 'Источник включён' : 'Источник отключён');
+    } else if (action === 'refresh') {
+      if (source.enabled === false) {
+        toast('Сначала включите источник', 'error');
+      } else {
+        toast('Обновляю ' + source.name + '…');
+        try {
+          await refreshEpgSource(source.id);
+          await refreshCatalogEpgMatches();
+          toast('Источник обновлён');
+        } catch (error) {
+          toast('Ошибка EPG: ' + (error.message || error), 'error');
+        }
+      }
+    } else if (action === 'details') {
+      const updated = source.updatedAt ? new Date(source.updatedAt).toLocaleString() : 'ещё не обновлялся';
+      const message = source.url + '\n\n' + (source.hasData
+        ? source.channels + ' каналов · ' + source.programmes + ' передач'
+        : 'Данные ещё не загружены') + '\nПоследнее обновление: ' + updated;
+      let close = null;
+      const panel = h('div', { class: 'dialog-panel' }, [
+        h('h2', { class: 'dialog-title' }, source.name),
+        h('p', { class: 'settings-note' }, message),
+        h('div', { class: 'dialog-actions' }, [
+          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Закрыть'),
+        ]),
+      ]);
+      close = openModal(panel);
+    } else if (action === 'delete') {
+      const ok = await confirmDialog({
+        title: 'Удалить источник EPG?',
+        message: source.name + '\n' + source.url + '\nЗагруженные данные этого источника также будут удалены.',
+        confirm: 'Удалить', cancel: 'Отмена', safe: true,
+      });
+      if (ok) {
+        removeEpgSource(source.id);
+        await removeEpgSourceData(source.id);
+        await refreshCatalogEpgMatches();
+        toast('Источник и его данные удалены');
+      }
+    }
+    this.render();
   }
 
   /** Search and edit one explicit M3U → XMLTV channel mapping. */
@@ -217,21 +323,9 @@ export class SettingsScreen extends Screen {
     const epgMatchedCount = Object.keys(catalog.epgMatches || {}).length;
     items.push(this.row('epgMapping', 'Сопоставление каналов EPG', epgMatchedCount + ' / ' + catalog.channels.length, () => this.editEpgMapping(),
       'OK — настроить вручную или исправить автоматическое сопоставление'));
-    items.push(this.row('epgStatus', 'TV guide sources', 'View status', async () => {
-      const statuses = await getEpgStatus();
-      const lines = statuses.length
-        ? statuses.map((item) => `${item.name}: ${item.hasData ? `${item.channels} channels, ${item.programmes} programmes` : 'not downloaded'}`).join('\n')
-        : 'No EPG sources configured.';
-      let close = null;
-      const panel = h('div', { class: 'dialog-panel' }, [
-        h('h2', {}, 'TV guide sources'),
-        h('p', { class: 'settings-note' }, lines),
-        h('div', { class: 'dialog-actions' }, [
-          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Close'),
-        ]),
-      ]);
-      close = openModal(panel);
-    }));
+    items.push(this.row('epgSources', 'Источники телепрограммы', listEpgSources().length + ' · управление', () => this.manageEpgSources(),
+      'Добавить URL XMLTV, включить, отключить, обновить или удалить источник'));
+    items.push(this.row('epgAddSource', 'Добавить источник EPG', 'XMLTV URL', () => this.addManualEpgSource()));
 
     section('Hide channels');
     items.push(this.toggle('hideGeo', 'Geo-blocked channels', 'Listed as only available in some countries'));
