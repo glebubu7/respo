@@ -219,3 +219,16 @@ test('rejects ZIP entries with a failed CRC check', async () => {
     await assert.rejects(download(url), /CRC check failed/);
   });
 });
+
+
+test('reports an interrupted HTTP response instead of accepting a partial XMLTV file', async () => {
+  await withServer((req, res) => {
+    res.write('<tv><channel id="cut"><display-name>Cut off</display-name></channel>');
+    setTimeout(() => res.destroy(), 10);
+  }, async (url) => {
+    await assert.rejects(download(url), (error) => {
+      assert.equal(error.code, 'network');
+      return true;
+    });
+  });
+});
