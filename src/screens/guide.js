@@ -59,6 +59,15 @@ export class GuideScreen extends Screen {
     });
   }
 
+  onShow() {
+    const signature = this.signature();
+    if (signature !== this.matchSignature) {
+      this.matchSignature = signature;
+      this.limit = PAGE_SIZE;
+      this.loadRows();
+    }
+  }
+
   destroy() {
     this.loadToken += 1;
     if (this.offCatalog) this.offCatalog();
@@ -79,9 +88,9 @@ export class GuideScreen extends Screen {
       h('span', { class: 'page-count' }, 'На ближайшие 4 часа'),
     ]));
     const actions = h('div', { class: 'toolbar guide-toolbar' }, [
-      h('div', { class: 'button ghost focusable', onSelect: () => this.shiftWindow(-2) }, [icon('chevronLeft'), 'Ранее']),
+      h('div', { class: 'button ghost focusable', onSelect: () => this.shiftWindow(-2) }, ['‹', 'Ранее']),
       h('div', { class: 'guide-date' }, clock(this.from) + ' – ' + clock(this.to)),
-      h('div', { class: 'button ghost focusable', onSelect: () => this.shiftWindow(2) }, ['Позже', icon('chevronRight')]),
+      h('div', { class: 'button ghost focusable', onSelect: () => this.shiftWindow(2) }, ['Позже', '›']),
       h('div', { class: 'button focusable', onSelect: () => this.refresh() }, [icon('refresh'), 'Обновить']),
     ]);
     this.header.appendChild(actions);
