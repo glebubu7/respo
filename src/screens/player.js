@@ -40,7 +40,7 @@ import { chooseOption, toast } from '../ui/overlay.js';
 const BANNER_MS = 5000;
 /** A playing stream that buffers this long (ms) is reloaded once. */
 const STALL_MS = 15000;
-/** Zapping waits this long (ms) after the last key so quick presses skip channels. */
+/** Zapping waits this long (ms) after the last key so quick presses skip каналов. */
 const ZAP_DELAY_MS = 450;
 
 /** Stream that worked last for each channel this session (key → index). */
@@ -382,7 +382,7 @@ export class СмотретьerScreen extends Screen {
       h('div', { class: 'banner-name' }, ch.n),
       meta ? h('div', { class: 'banner-meta' }, meta) : null,
       h('div', { class: 'banner-badges' }, badges),
-      h('div', { class: 'banner-hint' }, 'OK menu · ▲▼ channels · Green favourite · Blue stats · Back to list'),
+      h('div', { class: 'banner-hint' }, 'OK menu · ▲▼ каналов · Green favourite · Blue stats · Назад to list'),
     ]));
     this.bannerEl.classList.add('visible');
     this.setTimer('banner', BANNER_MS, () => this.bannerEl.classList.remove('visible'));
@@ -426,7 +426,7 @@ export class СмотретьerScreen extends Screen {
     this.epgRequest += 1;
   }
 
-  /** Draws the previous, current and upcoming programmes for the tuned channel. */
+  /** Draws the previous, current and upcoming передач for the tuned channel. */
   async updateEpgFooter() {
     if (!this.popControls) return;
     const ch = this.channel();
@@ -573,7 +573,7 @@ export class СмотретьerScreen extends Screen {
         onSelect: () => this.tuneChannel(),
       }, [icon('refresh'), 'Try again']),
       this.list.length > 1 ? h('div', { class: 'button focusable', onSelect: () => this.zap(1) }, 'Next channel') : null,
-      h('div', { class: 'button ghost focusable', onSelect: () => this.router.back() }, 'Back to list'),
+      h('div', { class: 'button ghost focusable', onSelect: () => this.router.back() }, 'Назад to list'),
     ]);
     this.errorEl.innerHTML = '';
     this.errorEl.appendChild(h('div', { class: 'dialog-panel error-panel' }, [
@@ -704,7 +704,7 @@ export class СмотретьerScreen extends Screen {
     return false;
   }
 
-  onBack() {
+  onНазад() {
     if (this.popControls) {
       this.closeControls();
       return true;
