@@ -28,7 +28,7 @@ export class SourcesScreen extends Screen {
     this.unsubs = [];
     this.listEl = h('div', { class: 'source-list scroll-y nav-group' });
     this.el.appendChild(h('header', { class: 'page-header' }, [
-      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Sources')]),
+      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Источники')]),
       h('div', { class: 'toolbar' }, [
         h('div', { class: 'button focusable', onSelect: () => this.add() }, [icon('plus'), 'Add playlist']),
       ]),
@@ -151,7 +151,7 @@ export class SourcesScreen extends Screen {
       title: 'Only add playlists you may watch',
       message: 'Prosper LG TV plays whatever the playlist points to. Make sure you have the right to watch its channels, for example a playlist from your own TV or internet provider. Don’t use playlists that re-stream paid channels without permission.',
       confirm: 'I understand, add it',
-      cancel: 'Cancel',
+      cancel: 'Отмена',
       safe: true,
     });
     if (!ok) return;
