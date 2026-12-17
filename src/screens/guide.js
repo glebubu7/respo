@@ -92,7 +92,7 @@ export class GuideScreen extends Screen {
       h('div', { class: 'button ghost focusable', onSelect: () => this.shiftWindow(-2) }, ['‹', 'Ранее']),
       h('div', { class: 'guide-date' }, clock(this.from) + ' – ' + clock(this.to)),
       h('div', { class: 'button ghost focusable', onSelect: () => this.shiftWindow(2) }, ['Позже', '›']),
-      h('div', { class: 'button focusable', onSelect: () => this.refresh() }, [icon('refresh'), 'Обновить']),
+      h('div', { class: 'button focusable', onSelect: () => this.refresh() }, [icon('refresh'), 'Сейчас']),
     ]);
     this.header.appendChild(actions);
     this.buildAxis();
