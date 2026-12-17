@@ -21,6 +21,7 @@ import { h } from '../util/dom.js';
 import { focus, getFocused } from '../nav/focus.js';
 import { KEY, colorOf, directionOf } from '../util/keys.js';
 import { bindLogo } from '../cache/logoCache.js';
+import { catalog } from '../catalog/catalog.js';
 
 /** Columns at 1920×1080 (the layout scales with the screen). */
 const COLUMNS = 6;
@@ -205,7 +206,8 @@ export class ChannelGrid {
       h('div', { class: 'tile-name' }, ch.n),
       h('div', { class: 'tile-meta' }, [h('span', { class: 'tile-fav' }, '♥')].concat(badges)),
     ]);
-    bindLogo(img, ch.l);
+    const epgLogo = catalog.epgMatches && catalog.epgMatches[ch.k] ? catalog.epgMatches[ch.k].icon : '';
+    bindLogo(img, ch.l || epgLogo);
     return tile;
   }
 
