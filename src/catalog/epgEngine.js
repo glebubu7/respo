@@ -17,6 +17,7 @@ const BATCH_SIZE = 250;
 const MAX_CHANNELS = 100000;
 const MAX_PROGRAMMES = 1000000;
 let generationSequence = 0;
+const sourceErrors = Object.create(null);
 
 function makeGeneration() {
   generationSequence += 1;
@@ -259,6 +260,7 @@ export async function refreshEpgSource(sourceOrId) {
       removeGeneration(source.id, previous.generation).catch(() => {});
     }
 
+    delete sourceErrors[source.id];
     return {
       sourceId: source.id,
       generation,
@@ -306,6 +308,7 @@ export async function getEpgStatus() {
       channels: meta ? meta.channels : 0,
       programmes: meta ? meta.programmes : 0,
       hasData: !!(meta && meta.generation),
+      lastError: sourceErrors[source.id] || '',
     });
   }
   return result;
