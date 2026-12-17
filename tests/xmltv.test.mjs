@@ -129,3 +129,25 @@ test('handles an entity split across chunks', () => {
   parser.finish();
   assert.equal(channels[0].names[0], 'A & B');
 });
+
+
+test('rejects invalid or partially matched XMLTV dates', () => {
+  for (const value of [
+    '20260230090000 +0000',
+    '20261301090000 +0000',
+    '20261201240000 +0000',
+    '20261201096000 +0000',
+    '20261201090000 +1460',
+    '20261201090000 +1401',
+    '20261201090000 +0000 trailing',
+  ]) {
+    assert.equal(parseXmltvDate(value), null, value);
+  }
+});
+
+test('accepts leap day and the maximum supported timezone offset', () => {
+  assert.equal(
+    parseXmltvDate('20240229090000 +1400'),
+    Date.UTC(2024, 1, 28, 19, 0, 0)
+  );
+});
