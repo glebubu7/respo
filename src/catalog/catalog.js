@@ -28,7 +28,7 @@ import { getEpgMatches } from './epgEngine.js';
 export const MAX_CHANNELS = 60000;
 /** Bump when the stored channel shape changes; older records are refetched. */
 const FORMAT = 1;
-const META_KEY = 'prosperlgtv.catalogMeta.v1';
+const META_KEY = 'respos.catalogMeta.v1';
 
 /**
  * @typedef {Object} CatalogMeta
