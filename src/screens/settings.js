@@ -1,5 +1,5 @@
 /**
- * Настройки: channel list behaviour, what to hide, playback, storage (with
+ * Settings: channel list behaviour, what to hide, playback, storage (with
  * sizes and Clear buttons for everything Respos stores), and About.
  */
 import { h } from '../util/dom.js';
@@ -7,18 +7,18 @@ import { Screen } from '../ui/router.js';
 import { focus } from '../nav/focus.js';
 import {
   LOGO_BUDGETS_MB, REFRESH_POLICIES, START_MODES, TUNE_TIMEOUTS,
-  getНастройки, resetНастройки, updateНастройки,
+  getSettings, resetSettings, updateSettings,
 } from '../settings.js';
 import {
   catalog, catalogBytes, catalogCount, clearCatalogs, refresh, refreshCatalogEpgMatches,
 } from '../catalog/catalog.js';
-import { activeSource, addSource, listИсточники, normaliseUrl, removeSource, resetИсточники, setActiveSource, updateSource } from '../catalog/sources.js';
+import { activeSource, addSource, listSources, normaliseUrl, removeSource, resetSources, setActiveSource, updateSource } from '../catalog/sources.js';
 import {
-  clearFailed, clearНедавно просмотренные, failedCount, favouriteCount, forgetSource, recentCount, resetUserData,
+  clearFailed, clearRecent, failedCount, favouriteCount, forgetSource, recentCount, resetUserData,
 } from '../userdata.js';
 import { clearLogoCache, logoStats } from '../cache/logoCache.js';
 import {
-  chooseOption, confirmDialog, openModal, pickByПоиск, promptText, toast,
+  chooseOption, confirmDialog, openModal, pickBySearch, promptText, toast,
 } from '../ui/overlay.js';
 import { formatBytes, plural } from '../util/format.js';
 import { openSection } from '../ui/navigate.js';
@@ -27,20 +27,20 @@ import {
 } from './about.js';
 import { showLink } from '../ui/linkDialog.js';
 import { getEpgChannelList, getEpgStatus, refreshEpgSource, removeEpgSourceData } from '../catalog/epgEngine.js';
-import { addEpgSource, listEpgИсточники, setEpgSourceEnabled, removeEpgSource, resetEpgИсточники } from '../catalog/epgИсточники.js';
-import { refreshAllEpgИсточники } from '../catalog/epgScheduler.js';
+import { addEpgSource, listEpgSources, setEpgSourceEnabled, removeEpgSource, resetEpgSources } from '../catalog/epgSources.js';
+import { refreshAllEpgSources } from '../catalog/epgScheduler.js';
 import { lunaCall } from '../net/luna.js';
 import qrcode from 'qrcode-generator';
 import { getEpgMappings, setEpgMapping, removeEpgMapping, resetEpgMappings } from '../catalog/epgMatch.js';
 
-export class НастройкиScreen extends Screen {
+export class SettingsScreen extends Screen {
   constructor() {
     super();
     this.section = 'settings';
     this.el.className = 'screen list-screen no-scroll';
     this.listEl = h('div', { class: 'settings-list scroll-y nav-group' });
     this.el.appendChild(h('header', { class: 'page-header' }, [
-      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Настройки')]),
+      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Settings')]),
     ]));
     this.el.appendChild(this.listEl);
   }
@@ -66,22 +66,22 @@ export class НастройкиScreen extends Screen {
 
   /** An on/off row for a boolean setting. */
   toggle(key, label, hint) {
-    const on = !!getНастройки()[key];
+    const on = !!getSettings()[key];
     return this.row(key, label, on ? 'On' : 'Off', () => {
-      updateНастройки({ [key]: !getНастройки()[key] });
+      updateSettings({ [key]: !getSettings()[key] });
       this.render();
     }, hint);
   }
 
   /** A row that picks one of several values. */
   picker(key, label, options, hint) {
-    const current = getНастройки()[key];
+    const current = getSettings()[key];
     const opt = options.find((o) => o.value === current);
     return this.row(key, label, opt ? opt.label : String(current), async () => {
       const v = await chooseOption({ title: label, options, selected: current });
       if (v === undefined) return;
-      // main.js applies cache-related changes (onНастройкиChange).
-      updateНастройки({ [key]: v });
+      // main.js applies cache-related changes (onSettingsChange).
+      updateSettings({ [key]: v });
       setTimeout(() => this.render(), 50);
     }, hint);
   }
@@ -114,7 +114,7 @@ export class НастройкиScreen extends Screen {
   }
 
   /** Manage one configured source without disturbing other playlists/sources. */
-  async manageEpgИсточники() {
+  async manageEpgSources() {
     const statuses = await getEpgStatus();
     if (!statuses.length) {
       toast('Источников EPG пока нет');
@@ -162,7 +162,7 @@ export class НастройкиScreen extends Screen {
     } else if (action === 'details') {
       const updated = source.updatedAt ? new Date(source.updatedAt).toLocaleString() : 'ещё не обновлялся';
       const message = source.url + '\n\n' + (source.hasData
-        ? source.каналов + ' каналов · ' + source.передач + ' передач'
+        ? source.channels + ' каналов · ' + source.programmes + ' передач'
         : 'Данные ещё не загружены') + '\nПоследнее обновление: ' + updated;
       let close = null;
       const panel = h('div', { class: 'dialog-panel' }, [
@@ -189,18 +189,18 @@ export class НастройкиScreen extends Screen {
     this.render();
   }
 
-  /** Поиск and edit one explicit M3U → XMLTV channel mapping. */
+  /** Search and edit one explicit M3U → XMLTV channel mapping. */
   async editEpgMapping() {
-    if (!catalog.каналов.length) {
+    if (!catalog.channels.length) {
       toast('Сначала загрузите M3U-плейлист', 'error');
       return;
     }
-    const каналов = catalog.каналов.slice();
-    const selectedKey = await pickByПоиск({
+    const channels = catalog.channels.slice();
+    const selectedKey = await pickBySearch({
       title: 'Выберите канал из плейлиста',
       search: async (query) => {
         const q = query.toLowerCase();
-        return каналов.filter((channel) => {
+        return channels.filter((channel) => {
           const haystack = [channel.n, channel.t, channel.g].join(' ').toLowerCase();
           return haystack.indexOf(q) >= 0;
         }).slice(0, 80).map((channel) => {
@@ -216,7 +216,7 @@ export class НастройкиScreen extends Screen {
       },
     });
     if (!selectedKey) return;
-    const channel = каналов.find((item) => item.k === selectedKey);
+    const channel = channels.find((item) => item.k === selectedKey);
     if (!channel) return;
 
     const mappings = getEpgMappings();
@@ -240,15 +240,15 @@ export class НастройкиScreen extends Screen {
       }
     }
 
-    let epgКаналы;
+    let epgChannels;
     try {
-      epgКаналы = await getEpgChannelList();
+      epgChannels = await getEpgChannelList();
     } catch (error) {
       toast('Не удалось прочитать список XMLTV: ' + (error.message || error), 'error');
       return;
     }
     const unique = new Map();
-    epgКаналы.forEach((item) => {
+    epgChannels.forEach((item) => {
       if (!item || !item.channelId) return;
       let entry = unique.get(item.channelId);
       if (!entry) {
@@ -266,7 +266,7 @@ export class НастройкиScreen extends Screen {
       return;
     }
 
-    const selectedEpg = await pickByПоиск({
+    const selectedEpg = await pickBySearch({
       title: 'Найдите канал в XMLTV',
       search: async (query) => {
         const q = query.toLowerCase();
@@ -343,30 +343,30 @@ export class НастройкиScreen extends Screen {
     close = openModal(panel, { onDismiss: stop });
 
     const publish = () => lunaCall('publishSetupState', {
-      sources: listИсточники(),
+      sources: listSources(),
       active: activeSource() ? activeSource().id : '',
-      epgИсточники: listEpgИсточники(),
+      epgSources: listEpgSources(),
     }, 10000);
 
     const applyAction = async (action) => {
-      if (action.type === 'addСмотретьlist') {
+      if (action.type === 'addPlaylist') {
         const source = addSource(action.name, normaliseUrl(action.url));
         if (activeSource() && activeSource().id === source.id) {
           await reloadActive();
           await refresh(source.id);
         }
-      } else if (action.type === 'updateСмотретьlist') {
-        const existing = listИсточники().find((item) => item.id === action.id);
+      } else if (action.type === 'updatePlaylist') {
+        const existing = listSources().find((item) => item.id === action.id);
         if (!existing) throw new Error('Плейлист уже удалён.');
         updateSource(action.id, { name: action.name, url: normaliseUrl(action.url) });
         if (activeSource() && activeSource().id === action.id) await refresh(action.id);
-      } else if (action.type === 'removeСмотретьlist') {
+      } else if (action.type === 'removePlaylist') {
         const current = activeSource();
         removeSource(action.id);
         forgetSource(action.id);
         await deleteCatalog(action.id);
         if (current && current.id === action.id) await reloadActive();
-      } else if (action.type === 'setActiveСмотретьlist') {
+      } else if (action.type === 'setActivePlaylist') {
         setActiveSource(action.id);
         await reloadActive();
       } else if (action.type === 'addEpg') {
@@ -421,7 +421,7 @@ export class НастройкиScreen extends Screen {
     const focused = this.listEl.querySelector('.focused');
     const focusedId = focused ? focused.dataset.id : null;
     const scroll = this.listEl.scrollTop;
-    const s = getНастройки();
+    const s = getSettings();
     const logos = logoStats();
     const items = [];
     const section = (title) => items.push(h('h2', { class: 'settings-section' }, title));
@@ -434,21 +434,21 @@ export class НастройкиScreen extends Screen {
     items.push(this.picker('refresh', 'Update the list', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
     items.push(this.row('refreshNow', 'Update now', catalog.source ? catalog.source.name : '', async () => {
       if (!catalog.source) return;
-      toast('Обновление…');
+      toast('Updating…');
       try {
         const r = await refresh(catalog.source.id);
         toast(`Channel list updated: ${plural(r.count)}`);
       } catch (e) {
-        toast(`Не удалось обновить: ${e.message}`, 'error');
+        toast(`Couldn’t update: ${e.message}`, 'error');
       }
       this.render();
     }));
 
-    section('Телепрограмма (EPG)');
-    items.push(this.picker('epgRefresh', 'Обновить телепрограмму', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
-    items.push(this.row('epgRefreshNow', 'Обновить телепрограмму now', 'All enabled sources', async () => {
-      toast('Обновление Телепрограмма…');
-      const results = await refreshAllEpgИсточники();
+    section('TV guide (EPG)');
+    items.push(this.picker('epgRefresh', 'Update TV guide', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
+    items.push(this.row('epgRefreshNow', 'Update TV guide now', 'All enabled sources', async () => {
+      toast('Updating TV guide…');
+      const results = await refreshAllEpgSources();
       await refreshCatalogEpgMatches();
       const ok = results.filter((item) => item.ok).length;
       const failed = results.length - ok;
@@ -456,19 +456,19 @@ export class НастройкиScreen extends Screen {
       this.render();
     }));
     const epgMatchedCount = Object.keys(catalog.epgMatches || {}).length;
-    items.push(this.row('epgMapping', 'Сопоставление каналов EPG', epgMatchedCount + ' / ' + catalog.каналов.length, () => this.editEpgMapping(),
+    items.push(this.row('epgMapping', 'Сопоставление каналов EPG', epgMatchedCount + ' / ' + catalog.channels.length, () => this.editEpgMapping(),
       'OK — настроить вручную или исправить автоматическое сопоставление'));
-    items.push(this.row('epgИсточники', 'Источники телепрограммы', listEpgИсточники().length + ' · управление', () => this.manageEpgИсточники(),
+    items.push(this.row('epgSources', 'Источники телепрограммы', listEpgSources().length + ' · управление', () => this.manageEpgSources(),
       'Добавить URL XMLTV, включить, отключить, обновить или удалить источник'));
     items.push(this.row('epgAddSource', 'Добавить источник EPG', 'XMLTV URL', () => this.addManualEpgSource()));
 
-    section('Hide каналов');
-    items.push(this.toggle('hideGeo', 'Geo-blocked каналов', 'Listed as only available in some countries'));
-    items.push(this.toggle('hidePartTime', 'Part-time каналов', 'Listed as not on air 24/7'));
-    items.push(this.toggle('hideHeaders', 'Каналы needing special headers', 'Their streams ask for request headers the TV’s player can’t send'));
-    items.push(this.toggle('hideFailed', 'Каналы that didn’t play last time', `${plural(failedCount())} marked`));
+    section('Hide channels');
+    items.push(this.toggle('hideGeo', 'Geo-blocked channels', 'Listed as only available in some countries'));
+    items.push(this.toggle('hidePartTime', 'Part-time channels', 'Listed as not on air 24/7'));
+    items.push(this.toggle('hideHeaders', 'Channels needing special headers', 'Their streams ask for request headers the TV’s player can’t send'));
+    items.push(this.toggle('hideFailed', 'Channels that didn’t play last time', `${plural(failedCount())} marked`));
 
-    section('Смотретьback');
+    section('Playback');
     items.push(this.picker('tuneTimeout', 'Give up on a stream after', TUNE_TIMEOUTS.map((n) => ({ label: `${n} seconds`, value: n }))));
     items.push(this.picker('startWith', 'At launch, open', Object.keys(START_MODES).map((k) => ({ label: START_MODES[k], value: k }))));
 
@@ -495,11 +495,11 @@ export class НастройкиScreen extends Screen {
       this.render();
     }, 'OK to delete'));
     items.push(this.row('recent', 'Watch history', plural(recentCount()), async () => {
-      clearНедавно просмотренные();
+      clearRecent();
       clearFailed();
       toast('Watch history cleared');
       this.render();
-    }, 'OK to clear recent каналов and failed-channel marks'));
+    }, 'OK to clear recent channels and failed-channel marks'));
     items.push(this.row('reset', 'Reset Respos', `${plural(favouriteCount(), 'favourite')}`, async () => {
       const ok = await confirmDialog({
         title: 'Reset everything?',
@@ -510,13 +510,13 @@ export class НастройкиScreen extends Screen {
       if (!ok) return;
       await clearCatalogs();
       await clearLogoCache();
-      const epgИсточники = await getEpgStatus();
-      await Promise.all(epgИсточники.map((source) => removeEpgSourceData(source.id)));
-      resetEpgИсточники();
+      const epgSources = await getEpgStatus();
+      await Promise.all(epgSources.map((source) => removeEpgSourceData(source.id)));
+      resetEpgSources();
       resetEpgMappings();
       resetUserData();
-      resetИсточники();
-      resetНастройки();
+      resetSources();
+      resetSettings();
       window.location.reload();
     }, 'Erases everything Respos stores'));
 
@@ -526,11 +526,11 @@ export class НастройкиScreen extends Screen {
       const panel = h('div', { class: 'dialog-panel about-panel' }, [
         aboutContent(),
         h('div', { class: 'dialog-actions' }, [
-          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Закрыть'),
+          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Close'),
         ]),
       ]);
       close = openModal(panel);
-    }, 'Credits, licence and where каналов come from'));
+    }, 'Credits, licence and where channels come from'));
     // Links open a QR code (and, on the TV, the browser): see ui/linkDialog.js.
     items.push(this.row('github', 'Source code on GitHub', 'github.com/glebubu7/respos', () => showLink({
       title: 'Respos on GitHub',
@@ -539,7 +539,7 @@ export class НастройкиScreen extends Screen {
     })));
     items.push(this.row('upstream', 'ProsperoTV, the original', 'github.com/blackbearreloaded', () => showLink({
       title: 'ProsperoTV',
-      text: 'The СмотретьStation 5 IPTV client by blackbearreloaded that Respos is adapted from.',
+      text: 'The PlayStation 5 IPTV client by blackbearreloaded that Respos is adapted from.',
       url: UPSTREAM,
     })));
 
@@ -554,7 +554,7 @@ export class НастройкиScreen extends Screen {
     if (toFocus) focus(toFocus);
   }
 
-  onНазад() {
+  onBack() {
     openSection('live');
     return true;
   }
