@@ -624,7 +624,7 @@ export class PlayerScreen extends Screen {
     const info = firstStream ? await probe(firstStream) : null;
     let message = '';
     if (info) {
-      if (info.drm) message = 'This channel is DRM-protected. Prosper LG TV doesn’t support DRM.';
+      if (info.drm) message = 'This channel is DRM-protected. Respos doesn’t support DRM.';
       else if (info.status === 401 || info.status === 403 || info.status === 451) {
         if (ch.g) message = `The provider refused the connection (HTTP ${info.status}). The channel is listed as geo-blocked, so it’s probably not available in your country.`;
         else if (ch.$h) message = `The provider refused the connection (HTTP ${info.status}). This channel asks for request headers the TV’s player can’t send.`;
