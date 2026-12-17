@@ -382,6 +382,11 @@ export class SettingsScreen extends Screen {
       } else {
         throw new Error('Неизвестная операция.');
       }
+      // Phone-side edits must be reflected by the running TV app immediately.
+      // Rebuild EPG matches after every playlist/EPG change and redraw the
+      // currently visible screen without requiring a TV restart.
+      await refreshCatalogEpgMatches();
+      if (this.isMounted && this.isMounted()) this.render();
     };
 
     const poll = async () => {
