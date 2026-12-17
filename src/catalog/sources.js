@@ -13,7 +13,7 @@
  * plain M3U address are covered by playlist sources.
  */
 
-const STORAGE_KEY = 'prosperlgtv.sources.v1';
+const STORAGE_KEY = 'respos.sources.v1';
 
 /**
  * @typedef {Object} Source
