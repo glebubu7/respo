@@ -188,8 +188,35 @@ export class XmltvParser {
         continue;
       }
 
+      // XMLTV feeds commonly include a DOCTYPE with an external TV
+      // listings DTD. We deliberately skip the declaration instead of
+      // resolving it: external entities and DTD-defined entities are never
+      // loaded or expanded, preventing XXE and network/file access.
       if (/^<!DOCTYPE\b/i.test(this.buffer)) {
-        throw new Error('DOCTYPE and DTD are not supported');
+        let quote = '';
+        let subsetDepth = 0;
+        let end = -1;
+        for (let i = 9; i < this.buffer.length; i += 1) {
+          const c = this.buffer[i];
+          if (quote) {
+            if (c === quote) quote = '';
+          } else if (c === '"' || c === "'") {
+            quote = c;
+          } else if (c === '[') {
+            subsetDepth += 1;
+          } else if (c === ']') {
+            if (subsetDepth > 0) subsetDepth -= 1;
+          } else if (c === '>' && subsetDepth === 0) {
+            end = i;
+            break;
+          }
+        }
+        if (end < 0) {
+          if (final) throw new Error('Incomplete XML DOCTYPE declaration');
+          return;
+        }
+        this.buffer = this.buffer.slice(end + 1);
+        continue;
       }
       if (this.buffer.indexOf('<!') === 0 && this.buffer.indexOf('--') !== 0) {
         throw new Error('Unsupported XML declaration');
