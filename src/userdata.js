@@ -7,9 +7,9 @@
  * has changed. Items are scoped to the source they came from.
  */
 
-const KEY_FAV = 'prosperlgtv.favourites.v1';
-const KEY_RECENT = 'prosperlgtv.recent.v1';
-const KEY_FAILED = 'prosperlgtv.failed.v1';
+const KEY_FAV = 'respos.favourites.v1';
+const KEY_RECENT = 'respos.recent.v1';
+const KEY_FAILED = 'respos.failed.v1';
 
 /** Caps keep localStorage use in the tens of KB. */
 const MAX_FAVOURITES = 500;
