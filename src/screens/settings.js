@@ -163,7 +163,7 @@ export class SettingsScreen extends Screen {
       const updated = source.updatedAt ? new Date(source.updatedAt).toLocaleString() : 'ещё не обновлялся';
       const message = source.url + '\n\n' + (source.hasData
         ? source.channels + ' каналов · ' + source.programmes + ' передач'
-        : 'Данные ещё не загружены') + '\nПоследнее обновление: ' + updated;
+        : 'Данные ещё не загружены') + '\nПоследнее обновление: ' + updated + (source.lastError ? '\nПоследняя ошибка: ' + source.lastError : '');
       let close = null;
       const panel = h('div', { class: 'dialog-panel' }, [
         h('h2', { class: 'dialog-title' }, source.name),
@@ -430,9 +430,9 @@ export class SettingsScreen extends Screen {
     items.push(this.row('phoneSetup', 'Открыть управление с телефона', 'QR-код', () => this.openPhoneSetup(),
       'Добавление и изменение M3U-плейлистов и источников EPG через браузер смартфона'));
 
-    section('Channel list');
-    items.push(this.picker('refresh', 'Update the list', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
-    items.push(this.row('refreshNow', 'Update now', catalog.source ? catalog.source.name : '', async () => {
+    section('Список каналов');
+    items.push(this.picker('refresh', 'Обновлять список', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
+    items.push(this.row('refreshNow', 'Обновить сейчас', catalog.source ? catalog.source.name : '', async () => {
       if (!catalog.source) return;
       toast('Updating…');
       try {
@@ -446,7 +446,7 @@ export class SettingsScreen extends Screen {
 
     section('TV guide (EPG)');
     items.push(this.picker('epgRefresh', 'Update TV guide', Object.keys(REFRESH_POLICIES).map((k) => ({ label: REFRESH_POLICIES[k].label, value: k }))));
-    items.push(this.row('epgRefreshNow', 'Update TV guide now', 'All enabled sources', async () => {
+    items.push(this.row('epgRefreshNow', 'Обновить телепрограмму сейчас', 'Все включённые источники', async () => {
       toast('Updating TV guide…');
       const results = await refreshAllEpgSources();
       await refreshCatalogEpgMatches();
@@ -462,19 +462,19 @@ export class SettingsScreen extends Screen {
       'Добавить URL XMLTV, включить, отключить, обновить или удалить источник'));
     items.push(this.row('epgAddSource', 'Добавить источник EPG', 'XMLTV URL', () => this.addManualEpgSource()));
 
-    section('Hide channels');
-    items.push(this.toggle('hideGeo', 'Geo-blocked channels', 'Listed as only available in some countries'));
-    items.push(this.toggle('hidePartTime', 'Part-time channels', 'Listed as not on air 24/7'));
-    items.push(this.toggle('hideHeaders', 'Channels needing special headers', 'Their streams ask for request headers the TV’s player can’t send'));
-    items.push(this.toggle('hideFailed', 'Channels that didn’t play last time', `${plural(failedCount())} marked`));
+    section('Скрытие каналов');
+    items.push(this.toggle('hideGeo', 'Каналы с региональными ограничениями', 'Listed as only available in some countries'));
+    items.push(this.toggle('hidePartTime', 'Каналы с ограниченным временем вещания', 'Listed as not on air 24/7'));
+    items.push(this.toggle('hideHeaders', 'Каналы, требующие специальных заголовков', 'Their streams ask for request headers the TV’s player can’t send'));
+    items.push(this.toggle('hideFailed', 'Каналы, которые не запустились', `${plural(failedCount())} marked`));
 
     section('Playback');
-    items.push(this.picker('tuneTimeout', 'Give up on a stream after', TUNE_TIMEOUTS.map((n) => ({ label: `${n} seconds`, value: n }))));
-    items.push(this.picker('startWith', 'At launch, open', Object.keys(START_MODES).map((k) => ({ label: START_MODES[k], value: k }))));
+    items.push(this.picker('tuneTimeout', 'Прекратить попытки запуска через', TUNE_TIMEOUTS.map((n) => ({ label: `${n} seconds`, value: n }))));
+    items.push(this.picker('startWith', 'При запуске открывать', Object.keys(START_MODES).map((k) => ({ label: START_MODES[k], value: k }))));
 
-    section('Storage');
-    items.push(h('p', { class: 'settings-note' }, 'Everything Respos keeps on the TV is listed here. Video is never stored.'));
-    items.push(this.row('catalogs', 'Stored channel lists', `${formatBytes(catalogBytes())} · ${plural(catalogCount(), 'list')}`, async () => {
+    section('Хранилище');
+    items.push(h('p', { class: 'settings-note' }, 'Здесь перечислены данные Respos на телевизоре. Видео не сохраняется.'));
+    items.push(this.row('catalogs', 'Сохранённые списки каналов', `${formatBytes(catalogBytes())} · ${plural(catalogCount(), 'list')}`, async () => {
       const ok = await confirmDialog({
         title: 'Delete stored channel lists?',
         message: 'The list on screen keeps working; it will be downloaded again the next time the app starts.',
