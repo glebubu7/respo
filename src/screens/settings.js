@@ -40,7 +40,7 @@ export class SettingsScreen extends Screen {
     this.el.className = 'screen list-screen no-scroll';
     this.listEl = h('div', { class: 'settings-list scroll-y nav-group' });
     this.el.appendChild(h('header', { class: 'page-header' }, [
-      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Settings')]),
+      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Настройки')]),
     ]));
     this.el.appendChild(this.listEl);
   }
@@ -526,7 +526,7 @@ export class SettingsScreen extends Screen {
       const panel = h('div', { class: 'dialog-panel about-panel' }, [
         aboutContent(),
         h('div', { class: 'dialog-actions' }, [
-          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Close'),
+          h('div', { class: 'button focusable', 'data-autofocus': true, onSelect: () => close() }, 'Закрыть'),
         ]),
       ]);
       close = openModal(panel);
