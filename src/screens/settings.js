@@ -27,9 +27,9 @@ import {
 } from './about.js';
 import { showLink } from '../ui/linkDialog.js';
 import { getEpgChannelList, getEpgStatus, refreshEpgSource, removeEpgSourceData } from '../catalog/epgEngine.js';
-import { addEpgSource, listEpgSources, setEpgSourceEnabled, removeEpgSource } from '../catalog/epgSources.js';
+import { addEpgSource, listEpgSources, setEpgSourceEnabled, removeEpgSource, resetEpgSources } from '../catalog/epgSources.js';
 import { refreshAllEpgSources } from '../catalog/epgScheduler.js';
-import { getEpgMappings, setEpgMapping, removeEpgMapping } from '../catalog/epgMatch.js';
+import { getEpgMappings, setEpgMapping, removeEpgMapping, resetEpgMappings } from '../catalog/epgMatch.js';
 
 export class SettingsScreen extends Screen {
   constructor() {
@@ -374,6 +374,10 @@ export class SettingsScreen extends Screen {
       if (!ok) return;
       await clearCatalogs();
       await clearLogoCache();
+      const epgSources = await getEpgStatus();
+      await Promise.all(epgSources.map((source) => removeEpgSourceData(source.id)));
+      resetEpgSources();
+      resetEpgMappings();
       resetUserData();
       resetSources();
       resetSettings();
