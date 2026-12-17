@@ -11,7 +11,7 @@
  */
 import { fold } from './model.js';
 
-const MAPPING_KEY = 'prosperlgtv.epgMappings.v1';
+const MAPPING_KEY = 'respos.epgMappings.v1';
 
 function normaliseId(value) {
   return fold(String(value || '')).replace(/[^a-z0-9а-яё]/g, '');
