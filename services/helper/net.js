@@ -1,5 +1,5 @@
 /**
- * HTTP(S) helpers for the Prosper LG TV service. Runs in Node.js on the TV, not
+ * HTTP(S) helpers for the Respos service. Runs in Node.js on the TV, not
  * in the web app.
  *
  * Written for old Node versions (webOS 4 ships Node 8): callbacks, no fetch,
@@ -115,7 +115,7 @@ function fetchText(url, opts, onChunk, cb) {
   var maxBytes = opts.maxBytes || 40 * 1024 * 1024;
   var chunkChars = opts.chunkChars || 256 * 1024;
   var headers = {
-    'User-Agent': opts.userAgent || 'ProsperLGTV (webOS)',
+    'User-Agent': opts.userAgent || 'Respos (webOS)',
     'Accept': '*/*',
     'Accept-Encoding': 'gzip, deflate',
   };
@@ -175,7 +175,7 @@ function fetchEpg(url, opts, onChunk, cb) {
   var maxBytes = opts.maxBytes || 80 * 1024 * 1024;
   var chunkChars = opts.chunkChars || 128 * 1024;
   var headers = {
-    'User-Agent': opts.userAgent || 'ProsperLGTV (webOS)',
+    'User-Agent': opts.userAgent || 'Respos (webOS)',
     'Accept': '*/*',
     'Accept-Encoding': 'gzip, deflate',
   };
@@ -319,7 +319,7 @@ function fetchEpg(url, opts, onChunk, cb) {
  */
 function probe(url, opts, cb) {
   var headers = {
-    'User-Agent': opts.userAgent || 'ProsperLGTV (webOS)',
+    'User-Agent': opts.userAgent || 'Respos (webOS)',
     'Accept': '*/*',
   };
   open(url, headers, 15000, function (err, res) {
