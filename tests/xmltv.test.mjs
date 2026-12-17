@@ -101,12 +101,18 @@ test('rejects missing XMLTV root', () => {
   );
 });
 
-test('rejects DOCTYPE declarations', () => {
-  const parser = new XmltvParser();
-  assert.throws(
-    () => parser.feed('<!DOCTYPE tv><tv></tv>'),
-    /DOCTYPE and DTD are not supported/
-  );
+test('accepts external and internal DOCTYPE declarations without resolving entities', () => {
+  const channels = [];
+  const parser = new XmltvParser({
+    onChannel: (item) => channels.push(item),
+  });
+  parser.feed('<?xml version="1.0"?>\\n<!DOCTYPE tv SYSTEM "http://example.invalid/xmltv.dtd">\\n<tv><channel id="x"><display-name>News</display-name></channel></tv>');
+  assert.deepEqual(parser.finish(), { channels: 1, programmes: 0 });
+  assert.equal(channels[0].names[0], 'News');
+
+  const internal = new XmltvParser();
+  internal.feed('<!DOCTYPE tv [<!ENTITY injected SYSTEM "file:///etc/passwd">]><tv><channel id="y"><display-name>&injected;</display-name></channel></tv>');
+  assert.deepEqual(internal.finish(), { channels: 1, programmes: 0 });
 });
 
 test('preserves entities inside CDATA', () => {
