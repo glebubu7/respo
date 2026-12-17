@@ -30,7 +30,7 @@ export class SearchScreen extends Screen {
     this.input = h('input', {
       class: 'field-input search-input focusable',
       type: 'search',
-      placeholder: 'Channel, country, language or category',
+      placeholder: 'Канал, страна, язык или категория',
       autocomplete: 'off',
       spellcheck: 'false',
       'data-autofocus': true,
@@ -42,11 +42,11 @@ export class SearchScreen extends Screen {
       onOptions: (ch, i) => channelOptions(ch, this.grid.items, i),
       onFavourite: (ch) => toggleFav(ch),
       isFavourite: (ch) => isFav(ch),
-      empty: 'Type to search the channel list.',
+      empty: 'Введите запрос для поиска каналов.',
     });
 
     this.el.appendChild(h('header', { class: 'page-header' }, [
-      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Search'), this.countEl]),
+      h('div', { class: 'page-heading' }, [h('h1', { class: 'page-title' }, 'Поиск'), this.countEl]),
     ]));
     this.el.appendChild(h('div', { class: 'search-bar' }, [icon('search', 'search-icon'), this.input]));
     this.el.appendChild(this.grid.el);
@@ -96,7 +96,7 @@ export class SearchScreen extends Screen {
       hideHeaders: s.hideHeaders,
       hideKeys: s.hideFailed && catalog.source ? failedKeys(catalog.source.id) : null,
     }) : [];
-    this.grid.opts.empty = text ? `Nothing found for “${text}”.` : 'Type to search the channel list.';
+    this.grid.opts.empty = text ? `Nothing found for “${text}”.` : 'Введите запрос для поиска каналов.';
     const keepKey = keep && this.grid.current() ? this.grid.current().k : null;
     this.grid.setItems(list, { keepKey });
     this.countEl.textContent = text ? `${list.length.toLocaleString()} found` : '';
