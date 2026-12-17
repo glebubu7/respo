@@ -7,13 +7,13 @@ import { onFocusChange } from '../nav/focus.js';
 import { openSection } from './navigate.js';
 
 const SECTIONS = [
-  { id: 'live', label: 'Телеканалы', icon: 'tv' },
+  { id: 'live', label: 'Live TV', icon: 'tv' },
   { id: 'guide', label: 'Телепрограмма', icon: 'clock' },
-  { id: 'favourites', label: 'Избранное', icon: 'heart' },
-  { id: 'recent', label: 'Недавно просмотренные', icon: 'clock' },
-  { id: 'search', label: 'Поиск', icon: 'search' },
-  { id: 'sources', label: 'Источники', icon: 'list' },
-  { id: 'settings', label: 'Настройки', icon: 'settings' },
+  { id: 'favourites', label: 'Favourites', icon: 'heart' },
+  { id: 'recent', label: 'Recent', icon: 'clock' },
+  { id: 'search', label: 'Search', icon: 'search' },
+  { id: 'sources', label: 'Sources', icon: 'list' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
 export class Sidebar {
