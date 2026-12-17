@@ -200,7 +200,10 @@ function extractZipXml(archive, maxBytes) {
   var min = Math.max(0, archive.length - 65557);
   var eocd = -1;
   for (var p = archive.length - 22; p >= min; p--) {
-    if (archive.readUInt32LE(p) === 0x06054b50) { eocd = p; break; }
+    if (archive.readUInt32LE(p) === 0x06054b50) {
+      var candidateComment = archive.readUInt16LE(p + 20);
+      if (p + 22 + candidateComment <= archive.length) { eocd = p; break; }
+    }
   }
   if (eocd < 0 || eocd + 22 > archive.length) throw zipError('end record was not found.');
   var disk = archive.readUInt16LE(eocd + 4);
