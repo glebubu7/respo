@@ -18,7 +18,7 @@ import {
 } from '../userdata.js';
 import { clearLogoCache, logoStats } from '../cache/logoCache.js';
 import {
-  chooseOption, confirmDialog, openModal, toast,
+  chooseOption, confirmDialog, openModal, pickBySearch, toast,
 } from '../ui/overlay.js';
 import { formatBytes, plural } from '../util/format.js';
 import { openSection } from '../ui/navigate.js';
@@ -26,6 +26,8 @@ import {
   KOFI, PROJECT, UPSTREAM, aboutContent,
 } from './about.js';
 import { showLink } from '../ui/linkDialog.js';
+import { getEpgChannelList } from '../catalog/epgEngine.js';
+import { getEpgMappings, setEpgMapping, removeEpgMapping } from '../catalog/epgMatch.js';
 
 export class SettingsScreen extends Screen {
   constructor() {
@@ -80,6 +82,104 @@ export class SettingsScreen extends Screen {
     }, hint);
   }
 
+  /** Search and edit one explicit M3U → XMLTV channel mapping. */
+  async editEpgMapping() {
+    if (!catalog.channels.length) {
+      toast('Сначала загрузите M3U-плейлист', 'error');
+      return;
+    }
+    const channels = catalog.channels.slice();
+    const selectedKey = await pickBySearch({
+      title: 'Выберите канал из плейлиста',
+      search: async (query) => {
+        const q = query.toLowerCase();
+        return channels.filter((channel) => {
+          const haystack = [channel.n, channel.t, channel.g].join(' ').toLowerCase();
+          return haystack.indexOf(q) >= 0;
+        }).slice(0, 80).map((channel) => {
+          const match = catalog.epgMatches && catalog.epgMatches[channel.k];
+          return {
+            label: channel.n,
+            value: channel.k,
+            hint: match
+              ? 'EPG: ' + (match.names[0] || match.channelId) + (match.method === 'manual' ? ' · вручную' : ' · автоматически')
+              : (channel.t ? 'tvg-id: ' + channel.t : 'Нет сопоставления'),
+          };
+        });
+      },
+    });
+    if (!selectedKey) return;
+    const channel = channels.find((item) => item.k === selectedKey);
+    if (!channel) return;
+
+    const mappings = getEpgMappings();
+    const currentManual = mappings[selectedKey];
+    if (currentManual) {
+      const action = await chooseOption({
+        title: 'Ручное сопоставление: ' + channel.n,
+        selected: 'change',
+        options: [
+          { label: 'Изменить XMLTV-канал', value: 'change' },
+          { label: 'Сбросить и использовать автоматический поиск', value: 'reset' },
+        ],
+      });
+      if (!action) return;
+      if (action === 'reset') {
+        removeEpgMapping(selectedKey);
+        await refreshCatalogEpgMatches();
+        toast('Ручное сопоставление сброшено');
+        this.render();
+        return;
+      }
+    }
+
+    let epgChannels;
+    try {
+      epgChannels = await getEpgChannelList();
+    } catch (error) {
+      toast('Не удалось прочитать список XMLTV: ' + (error.message || error), 'error');
+      return;
+    }
+    const unique = new Map();
+    epgChannels.forEach((item) => {
+      if (!item || !item.channelId) return;
+      let entry = unique.get(item.channelId);
+      if (!entry) {
+        entry = { channelId: item.channelId, names: [], icon: item.icon || '' };
+        unique.set(item.channelId, entry);
+      }
+      (item.names || []).forEach((name) => {
+        if (name && entry.names.indexOf(name) < 0) entry.names.push(name);
+      });
+      if (!entry.icon && item.icon) entry.icon = item.icon;
+    });
+    const candidates = Array.from(unique.values());
+    if (!candidates.length) {
+      toast('Нет загруженных XMLTV-каналов. Сначала обновите телепрограмму.', 'error');
+      return;
+    }
+
+    const selectedEpg = await pickBySearch({
+      title: 'Найдите канал в XMLTV',
+      search: async (query) => {
+        const q = query.toLowerCase();
+        return candidates.filter((item) => {
+          return item.channelId.toLowerCase().indexOf(q) >= 0
+            || item.names.some((name) => name.toLowerCase().indexOf(q) >= 0);
+        }).slice(0, 100).map((item) => ({
+          label: item.names[0] || item.channelId,
+          value: item.channelId,
+          hint: item.channelId,
+        }));
+      },
+    });
+    if (!selectedEpg) return;
+    setEpgMapping(selectedKey, selectedEpg);
+    await refreshCatalogEpgMatches();
+    toast('Сопоставление сохранено: ' + channel.n);
+    this.render();
+  }
+
   render() {
     const focused = this.listEl.querySelector('.focused');
     const focusedId = focused ? focused.dataset.id : null;
@@ -114,6 +214,8 @@ export class SettingsScreen extends Screen {
       toast(failed ? `EPG updated: ${ok}, errors: ${failed}` : `EPG updated: ${ok}` , failed ? 'error' : '');
       this.render();
     }));
+    items.push(this.row('epgMapping', 'Сопоставление каналов EPG', 'Настроить вручную', () => this.editEpgMapping(),
+      'Исправление автоматического поиска XMLTV для отдельных каналов'));
     items.push(this.row('epgStatus', 'TV guide sources', 'View status', async () => {
       const statuses = await getEpgStatus();
       const lines = statuses.length
