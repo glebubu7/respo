@@ -269,6 +269,7 @@ export async function refreshEpgSource(sourceOrId) {
       updatedAt: Date.now(),
     };
   } catch (error) {
+    sourceErrors[source.id] = error && error.message ? error.message : String(error);
     // Remove an incomplete, never-activated generation. The previous active
     // generation pointer is untouched, so existing guide data remains usable.
     await removeGeneration(source.id, generation);
