@@ -17,7 +17,7 @@ import { toast } from '../ui/overlay.js';
 const HOUR = 60 * 60 * 1000;
 const WINDOW_HOURS = 4;
 const PAGE_SIZE = 16;
-const TRACK_WIDTH = 1088;
+const TRACK_REM = 68;
 
 function clock(value) {
   const date = new Date(value);
@@ -28,6 +28,7 @@ export class GuideScreen extends Screen {
   constructor() {
     super();
     this.section = 'guide';
+    this.trackWidth = TRACK_REM * window.innerWidth / 120;
     this.el.className = 'screen guide-screen no-scroll';
     this.from = Math.floor(Date.now() / HOUR) * HOUR;
     this.to = this.from + WINDOW_HOURS * HOUR;
@@ -100,11 +101,11 @@ export class GuideScreen extends Screen {
   buildAxis() {
     this.axis.innerHTML = '';
     this.axis.appendChild(h('div', { class: 'guide-channel-heading' }, 'КАНАЛ'));
-    const track = h('div', { class: 'guide-axis-track', style: { width: TRACK_WIDTH + 'px' } });
+    const track = h('div', { class: 'guide-axis-track', style: { width: this.trackWidth + 'px' } });
     for (let hour = 0; hour <= WINDOW_HOURS; hour += 1) {
       track.appendChild(h('span', {
         class: 'guide-axis-time',
-        style: { left: ((hour / WINDOW_HOURS) * TRACK_WIDTH) + 'px' },
+        style: { left: ((hour / WINDOW_HOURS) * this.trackWidth) + 'px' },
       }, clock(this.from + hour * HOUR)));
     }
     this.axis.appendChild(track);
@@ -193,15 +194,15 @@ export class GuideScreen extends Screen {
       ]),
       h('div', { class: 'guide-channel-name' }, channel.n),
     ]);
-    const track = h('div', { class: 'guide-track', style: { width: TRACK_WIDTH + 'px' } });
+    const track = h('div', { class: 'guide-track', style: { width: this.trackWidth + 'px' } });
     if (!item.programmes.length) {
       track.appendChild(h('span', { class: 'guide-no-programmes' }, item.error ? 'Ошибка чтения' : 'Нет данных'));
     } else {
       item.programmes.forEach((programme) => {
         const start = Math.max(this.from, programme.start);
         const stop = Math.min(this.to, programme.stop);
-        const left = ((start - this.from) / (this.to - this.from)) * TRACK_WIDTH;
-        const width = Math.max(42, ((stop - start) / (this.to - this.from)) * TRACK_WIDTH - 3);
+        const left = ((start - this.from) / (this.to - this.from)) * this.trackWidth;
+        const width = Math.max(42, ((stop - start) / (this.to - this.from)) * this.trackWidth - 3);
         const current = programme.start <= Date.now() && programme.stop > Date.now();
         const card = h('div', {
           class: 'guide-programme focusable' + (current ? ' current' : ''),
