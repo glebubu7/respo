@@ -63,7 +63,7 @@ function makeZip(name, xml, method = 8) {
   end.writeUInt16LE(1, 8);
   end.writeUInt16LE(1, 10);
   end.writeUInt32LE(central.length, 12);
-  end.writeUInt32LE(local.length, 16);
+  end.writeUInt32LE(local.length + compressed.length, 16);
   return Buffer.concat([local, compressed, central, end]);
 }
 
