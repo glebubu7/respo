@@ -1,5 +1,5 @@
 /**
- * Prosper LG TV: entry point.
+ * Respos: entry point.
  *
  * Wires the router, sidebar, focus engine, logo cache and catalog together,
  * routes remote-control keys, shows the one-time welcome notice and opens
@@ -65,7 +65,7 @@ async function askExit() {
   if (exitPromptOpen) return;
   exitPromptOpen = true;
   const ok = await confirmDialog({
-    title: 'Close Prosper LG TV?', confirm: 'Close', cancel: 'Stay', safe: true,
+    title: 'Close Respos?', confirm: 'Close', cancel: 'Stay', safe: true,
   });
   exitPromptOpen = false;
   if (ok) {
