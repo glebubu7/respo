@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Writes the Homebrew Channel manifest for the package built by
- * `npm run package`: out/io.github.pustal.prosperlgtv.manifest.json.
+ * `npm run package`: out/respos.manifest.json.
  *
  * The webOS Homebrew Channel (https://github.com/webosbrew/apps-repo) reads
  * this file from the latest GitHub release to find the current version and
  * its .ipk. Upload both files to the same release:
  *
- *   out/io.github.pustal.prosperlgtv_<version>_all.ipk
- *   out/io.github.pustal.prosperlgtv.manifest.json
+ *   out/respos_<version>_all.ipk
+ *   out/respos.manifest.json
  *
  * `ipkUrl` is relative to the manifest, so it always points at the .ipk of
  * the same release. `ipkHash` is the SHA-256 of that exact file: rebuild the
@@ -24,14 +24,21 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Where the project lives; also the source the store links to. */
-const SOURCE_URL = 'https://github.com/pustal/ProsperLGTV';
+const SOURCE_URL = 'https://github.com/glebubu7/respos';
 /** The app icon: a direct link to the image file (not a github.com/.../blob/ page). */
-const ICON_URI = 'https://raw.githubusercontent.com/pustal/ProsperLGTV/main/assets/icons/largeIcon.png';
+const ICON_URI = 'https://raw.githubusercontent.com/glebubu7/respos/feature/phone-setup/assets/icons/largeIcon.png';
 /** One line shown in the Homebrew Channel's list. */
 const DESCRIPTION = 'IPTV player for your own M3U playlists, made for the remote';
 
 const appinfo = JSON.parse(readFileSync(join(root, 'appinfo.json'), 'utf8'));
-const ipkName = `${appinfo.id}_${appinfo.version}_all.ipk`;
+const generatedIpkName = `${appinfo.id}_${appinfo.version}_all.ipk`;
+const ipkName = `respos_${appinfo.version}_all.ipk`;
+const generatedIpkPath = join(root, 'out', generatedIpkName);
+const ipkPath = join(root, 'out', ipkName);
+if (existsSync(generatedIpkPath) && generatedIpkPath !== ipkPath) {
+  const { renameSync } = await import('node:fs');
+  renameSync(generatedIpkPath, ipkPath);
+}
 const ipkPath = join(root, 'out', ipkName);
 if (!existsSync(ipkPath)) {
   console.error(`${ipkName} not found in out/. Run "npm run package" first.`);
@@ -55,6 +62,6 @@ const manifest = {
   ipkHash: { sha256 },
 };
 
-const outPath = join(root, 'out', `${appinfo.id}.manifest.json`);
+const outPath = join(root, 'out', `respos.manifest.json`);
 writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`Wrote out/${appinfo.id}.manifest.json for ${ipkName} (sha256 ${sha256.slice(0, 12)}…)`);
+console.log(`Wrote out/respos.manifest.json for ${ipkName} (sha256 ${sha256.slice(0, 12)}…)`);
