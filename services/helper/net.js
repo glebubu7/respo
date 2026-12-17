@@ -85,6 +85,7 @@ function open(url, headers, timeoutMs, cb, redirects) {
       status: status,
       headers: res.headers,
       stream: stream,
+      response: res,
       url: url,
       abort: function () { req.abort(); },
     });
@@ -308,6 +309,21 @@ function fetchEpg(url, opts, onChunk, cb) {
       res.stream.resume();
       cb(netError('http', 'HTTP ' + res.status, res.status));
       return;
+    }
+
+    // A response can close without emitting a useful stream error. Do not
+    // report a truncated XMLTV as a parser error: detect an incomplete HTTP
+    // message at the transport boundary first.
+    var rawResponse = res.response;
+    if (rawResponse) {
+      rawResponse.on('aborted', function () {
+        finish(netError('network', 'The EPG connection was interrupted.'));
+      });
+      rawResponse.on('close', function () {
+        if (!rawResponse.complete) {
+          finish(netError('network', 'The EPG connection closed before the file was fully received.'));
+        }
+      });
     }
 
     var PassThrough = require('stream').PassThrough;
