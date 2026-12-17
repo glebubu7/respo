@@ -232,6 +232,7 @@ export async function refreshEpgSource(sourceOrId) {
       if (programmeSequence >= MAX_PROGRAMMES) throw new Error('The EPG contains too many programmes.');
       programmes.push({
         ...item,
+        channelId: item.channel,
         id: programmeRecordId(source.id, generation, programmeSequence++),
         sourceId: source.id,
         generation,
@@ -323,12 +324,23 @@ export async function getEpgProgrammes(channelId) {
   for (const source of sources) {
     const meta = await getMeta('active:' + source.id);
     if (!meta || !meta.generation) continue;
-    await readChannelGeneration(channelId, source.id, meta.generation, (item) => {
+    const indexedCount = await readChannelGeneration(channelId, source.id, meta.generation, (item) => {
       const key = item.start + '|' + item.stop + '|' + item.title;
       if (seen[key]) return;
       seen[key] = true;
       output.push(item);
     });
+    // Older saved generations predate the channelId index field and are
+    // scanned once per request until their source is refreshed.
+    if (!indexedCount) {
+      await readGeneration('epg', meta.generation, (item) => {
+        if (item.sourceId !== source.id || item.channel !== channelId) return;
+        const key = item.start + '|' + item.stop + '|' + item.title;
+        if (seen[key]) return;
+        seen[key] = true;
+        output.push(item);
+      });
+    }
   }
   output.sort((a, b) => a.start - b.start);
   return output;
