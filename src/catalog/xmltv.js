@@ -30,18 +30,33 @@ export function decodeXml(value) {
  * Converts XMLTV date format YYYYMMDDHHmmss +ZZZZ to Unix milliseconds.
  */
 export function parseXmltvDate(value) {
-  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2})(\d{2}))?/.exec(value || '');
+  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2})(\d{2}))?$/.exec(String(value || '').trim());
   if (!m) return null;
 
   const parts = m.slice(1, 7).map(Number);
-  const utc = Date.UTC(
-    parts[0], parts[1] - 1, parts[2],
-    parts[3], parts[4], parts[5]
-  );
+  const year = parts[0];
+  const month = parts[1];
+  const day = parts[2];
+  const hour = parts[3];
+  const minute = parts[4];
+  const second = parts[5];
+
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return null;
+
+  const utc = Date.UTC(year, month - 1, day, hour, minute, second);
+  const date = new Date(utc);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) return null;
 
   let offset = 0;
   if (m[7]) {
-    offset = (Number(m[8]) * 60 + Number(m[9])) * 60000;
+    const offsetHours = Number(m[8]);
+    const offsetMinutes = Number(m[9]);
+    if (offsetHours > 14 || offsetMinutes > 59 || (offsetHours === 14 && offsetMinutes !== 0)) return null;
+    offset = (offsetHours * 60 + offsetMinutes) * 60000;
     if (m[7] === '-') offset = -offset;
   }
 
