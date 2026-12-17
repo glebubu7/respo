@@ -363,13 +363,18 @@ export async function getEpgChannelList() {
 /** Deletes the active metadata and stored generation for a removed source. */
 export async function removeEpgSourceData(sourceId) {
   if (!sourceId) return false;
-  const meta = await getMeta('active:' + sourceId);
-  if (meta && meta.generation) await removeGeneration(sourceId, meta.generation);
-  const result = await transaction('epgMeta', 'readwrite', (tx) => {
-    tx.objectStore('epgMeta').delete('active:' + sourceId);
-    return true;
-  });
-  return result === true;
+  try {
+    const meta = await getMeta('active:' + sourceId);
+    if (meta && meta.generation) await removeGeneration(sourceId, meta.generation);
+    const result = await transaction('epgMeta', 'readwrite', (tx) => {
+      tx.objectStore('epgMeta').delete('active:' + sourceId);
+      return true;
+    });
+    return result === true;
+  } catch (error) {
+    // Removing a source from local settings must still work if IndexedDB is unavailable.
+    return false;
+  }
 }
 
 /** Convenience query: read a channel's programmes and select its time window. */
