@@ -11,7 +11,7 @@ const STORAGE_KEY = 'respos.settings.v1';
 export const REFRESH_POLICIES = {
   day: { label: 'At launch, if older than a day', maxAgeMs: 24 * 60 * 60 * 1000 },
   week: { label: 'At launch, if older than a week', maxAgeMs: 7 * 24 * 60 * 60 * 1000 },
-  manual: { label: 'Only when I ask', maxAgeMs: Infinity },
+  manual: { label: 'Только вручную', maxAgeMs: Infinity },
 };
 
 /** Logo cache size choices, in MB. 0 = logos in RAM only (nothing stored). */
