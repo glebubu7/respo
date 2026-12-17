@@ -26,6 +26,7 @@ import { SearchScreen } from './screens/search.js';
 import { SourcesScreen } from './screens/sources.js';
 import { SettingsScreen } from './screens/settings.js';
 import { PlayerScreen } from './screens/player.js';
+import { GuideScreen } from './screens/guide.js';
 import { welcomeNotice } from './screens/about.js';
 
 const appRoot = document.getElementById('app');
@@ -45,6 +46,7 @@ const router = new Router(content, {
 registerNavigation(router, {
   player: (item, extra) => new PlayerScreen(item, extra),
   'section:live': () => new ChannelsScreen('live'),
+  'section:guide': () => new GuideScreen(),
   'section:favourites': () => new ChannelsScreen('favourites'),
   'section:recent': () => new ChannelsScreen('recent'),
   'section:search': () => new SearchScreen(),
